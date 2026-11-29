@@ -1345,6 +1345,17 @@ class PlayerHistoryTest(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+class VersionFileTest(unittest.TestCase):
+    def test_build_writes_a_tiny_version_file_next_to_the_data(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: shutil.rmtree(tmp, ignore_errors=True))
+        write_all_players_fixture(tmp)
+        d = build_stats.build(tmp)
+        build_stats.write(d, tmp / "docs")
+        version = json.loads((tmp / "docs" / "version.json").read_text())
+        self.assertEqual(version, {"generated_at": d["meta"]["generated_at"]})
+
+
 class PitchMatchStateTest(unittest.TestCase):
     """Live round pitch colours: each player's real-match state ("over",
     "live", "upcoming") and whether they started it."""

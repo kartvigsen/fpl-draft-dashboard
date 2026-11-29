@@ -1007,6 +1007,9 @@ def write(data, docs=DOCS):
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     (docs / "data.js").write_text(f"window.FPL_DATA={js};\n", encoding="utf-8")
     (docs / "data.json").write_text(js, encoding="utf-8")
+    # A tiny file the open page polls to notice new data without
+    # downloading the whole data.js (see "keep the page fresh" in index.html).
+    (docs / "version.json").write_text(json.dumps({"generated_at": data["meta"]["generated_at"]}), encoding="utf-8")
 
 
 def summary(data, log=print):

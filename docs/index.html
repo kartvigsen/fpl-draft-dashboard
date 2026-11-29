@@ -322,6 +322,9 @@ details.info[open] .sub { margin-top: 6px; }
 .mx-bench .role-tag { font-size: 10px; line-height: 15px; padding: 0 6px; }
 .role-tag.role-bench { background: var(--wash); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--border); }
 td.win.bench-pts { color: var(--muted); font-weight: 400; }
+.fresh-pill { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40;
+  border: 0; border-radius: 999px; padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  background: var(--good); color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
 .pl-link { all: unset; cursor: pointer; text-decoration: underline dotted; text-decoration-color: var(--muted); text-underline-offset: 3px; }
 .pl-link:hover { text-decoration-style: solid; text-decoration-color: currentColor; }
 .pl-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 3px; }
@@ -1974,6 +1977,52 @@ foot.append(dl);
 app.append(foot, modalBackdrop);
 autoSortAll(document);
 document.title = meta.league_name + " · FPL Draft";
+
+/* keep the page fresh. The data is read once when the page loads, and an
+   installed app is often just resumed from the background, so without this
+   it can show data that is hours old. version.json is a few bytes, checked
+   with the browser cache bypassed. Coming back to the app (or opening it)
+   reloads straight away -- nothing on screen to lose; while it's open, a
+   small button offers the refresh instead of reloading under your finger. */
+(function keepFresh() {
+  const mine = Date.parse(meta.generated_at) || 0;
+  let checking = false, pill = null;
+  const triedFor = () => { try { return sessionStorage.getItem("fresh-reload-for"); } catch (e) { return null; } };
+  async function newer() {
+    const r = await fetch("version.json", { cache: "no-cache" });
+    if (!r.ok) return null;
+    const v = await r.json();
+    return Date.parse(v.generated_at) > mine ? v.generated_at : null;
+  }
+  async function reloadFor(version) {
+    try { sessionStorage.setItem("fresh-reload-for", version); } catch (e) {}
+    await fetch("data.js", { cache: "reload" }).catch(() => {});   // refresh the cached copy first
+    location.reload();
+  }
+  function showPill(version) {
+    if (pill) return;
+    pill = h("button", { type: "button", class: "fresh-pill", onclick: () => reloadFor(version) }, "New data · Tap to refresh");
+    document.body.append(pill);
+  }
+  async function check(resumed) {
+    if (checking || document.hidden) return;
+    checking = true;
+    try {
+      const v = await newer();
+      if (!v) return;
+      // Reload on open/resume -- but only once per version, in case the
+      // server is still handing out the old data.js for a moment.
+      if (resumed && triedFor() !== v) return reloadFor(v);
+      showPill(v);
+    } catch (e) {
+      // offline or a hiccup: try again on the next check
+    } finally { checking = false; }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(true); });
+  window.addEventListener("pageshow", e => { if (e.persisted) check(true); });
+  setInterval(() => check(false), 60000);
+  check(true);
+})();
 </script>
 <script>
 if ("serviceWorker" in navigator) {
