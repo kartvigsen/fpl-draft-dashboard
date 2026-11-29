@@ -331,6 +331,16 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn('cell("xG", x2(d.expected_goals)', fn)
         self.assertIn('He hasn\'t played this round.', fn)
 
+    def test_page_keeps_itself_fresh(self):
+        fn = HTML[HTML.index("(function keepFresh() {"):HTML.index("})();", HTML.index("(function keepFresh() {"))]
+        self.assertIn('fetch("version.json", { cache: "no-cache" })', fn)
+        self.assertIn('fetch("data.js", { cache: "reload" })', fn)
+        # Reload on open/resume, once per version (no loop); a button while open.
+        self.assertIn("if (resumed && triedFor() !== v) return reloadFor(v);", fn)
+        self.assertIn('"New data · Tap to refresh"', fn)
+        self.assertIn('document.addEventListener("visibilitychange"', fn)
+        self.assertIn("setInterval(() => check(false), 60000);", fn)
+
     def test_live_round_highlights_players_who_have_played(self):
         self.assertIn('class: `player-chip ${st}${p.minutes > 0 ? " played" : ""}', HTML)
         # On a green pitch, a green "played" tint is hard to see, so players
