@@ -140,7 +140,7 @@ details .tbl-wrap { margin-top: 8px; }
 .heat td.l, .heat th.l { text-align: left; padding-left: 0; }
 .heat .cell { min-width: 26px; height: 28px; line-height: 28px; border-radius: 6px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .fdr .cell { min-width: 64px; height: auto; line-height: 1.3; padding: 5px 4px; font-weight: 650; }
-.fdr .cell .gw { display: block; font-size: 10.5px; font-weight: 500; opacity: .75; }
+.fdr .cell .gw { display: block; font-size: 10.5px; font-weight: 500; opacity: .75; white-space: nowrap; }
 .fdr .fav { margin-right: 2px; }
 .plist { list-style: none; margin: 8px 0 0; padding: 0; }
 .plist li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--grid); font-size: 13.5px; }
@@ -1790,8 +1790,19 @@ pg = panels.fixtures;
       { key: "name", label: "Team", num: false, get: t => t.name },
       { key: "avg", label: "Avg FDR", num: true, get: t => { const a = avgFdr(t); return a == null ? Infinity : a; } },
     ];
+    // Columns are named after their gameweek ("GW13"), and each card's top
+    // line shows the match's date and kick-off time in the viewer's own time
+    // zone. A column that mixes gameweeks (double/blank weeks) stays
+    // "Fixture N"; its cards still carry their own dates.
+    const fxDay = iso => new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    const fxTime = iso => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const fxWhen = f => (f.kickoff ? `${fxDay(f.kickoff)} · ${fxTime(f.kickoff)}` : "TBC");
+    const colLabel = i => {
+      const gws = [...new Set(FT.map(t => t.fixtures[i]).filter(Boolean).map(f => f.gw))];
+      return gws.length === 1 && gws[0] != null ? `GW${gws[0]}` : `Fixture ${i + 1}`;
+    };
     // Each fixture column sorts by that fixture's difficulty (no fixture = last).
-    for (let i = 0; i < maxCols; i++) COLS.push({ key: `fx${i}`, label: `Fixture ${i + 1}`, num: true, fx: i,
+    for (let i = 0; i < maxCols; i++) COLS.push({ key: `fx${i}`, label: colLabel(i), num: true, fx: i,
       get: t => { const f = t.fixtures[i]; return f && f.difficulty != null ? f.difficulty : Infinity; } });
     let sorter = makeSortHeader(COLS, "avg", 1);
 
@@ -1802,8 +1813,8 @@ pg = panels.fixtures;
       const title = `GW${f.gw ?? "?"}: ${f.home ? "Home" : "Away"} vs ${f.opponent}`
         + (f.difficulty ? `, difficulty ${f.difficulty}/5` : "")
         + (f.favourite === true ? " — favourite" : f.favourite === false ? " — underdog" : "");
-      return h("td", {}, h("div", { class: "cell", style: `background:${bg};color:${ink}`, title },
-        h("span", { class: "gw" }, f.gw != null ? `GW${f.gw}` : ""),
+      return h("td", {}, h("div", { class: "cell", style: `background:${bg};color:${ink}`, title: `${title} · ${fxWhen(f)}` },
+        h("span", { class: "gw" }, fxWhen(f)),
         f.favourite === true ? h("span", { class: "fav" }, "★") : null,
         `${f.opponent} (${f.home ? "H" : "A"})`));
     };

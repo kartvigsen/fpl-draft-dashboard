@@ -341,6 +341,12 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn('document.addEventListener("visibilitychange"', fn)
         self.assertIn("setInterval(() => check(false), 60000);", fn)
 
+    def test_fixture_columns_are_gameweeks_and_cards_show_date_and_time(self):
+        self.assertIn('return gws.length === 1 && gws[0] != null ? `GW${gws[0]}` : `Fixture ${i + 1}`;', HTML)
+        self.assertIn('const fxWhen = f => (f.kickoff ? `${fxDay(f.kickoff)} · ${fxTime(f.kickoff)}` : "TBC");', HTML)
+        self.assertIn('h("span", { class: "gw" }, fxWhen(f))', HTML)
+        self.assertNotIn("FXD", HTML)
+
     def test_live_round_highlights_players_who_have_played(self):
         self.assertIn('class: `player-chip ${st}${p.minutes > 0 ? " played" : ""}', HTML)
         # On a green pitch, a green "played" tint is hard to see, so players
@@ -645,7 +651,7 @@ class HomeScreenInstallTest(unittest.TestCase):
 
     def test_all_moves_and_fixture_columns_sort_on_the_data(self):
         self.assertIn('makeSortHeader(MOVE_COLS, "time", -1)', HTML)
-        self.assertIn("label: `Fixture ${i + 1}`, num: true, fx: i", HTML)
+        self.assertIn("label: colLabel(i), num: true, fx: i", HTML)
 
     def test_records_table_has_a_header_so_it_can_be_sorted(self):
         self.assertIn('h("th", { class: "l" }, "Record")', HTML)
