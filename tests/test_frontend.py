@@ -347,6 +347,20 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn('h("span", { class: "gw" }, fxWhen(f))', HTML)
         self.assertNotIn("FXD", HTML)
 
+    def test_team_info_has_squad_fixtures(self):
+        block = HTML[HTML.index("/* squad fixtures:"):HTML.index("if (gws.length) {", HTML.index("/* squad fixtures:"))]
+        # Every owned player's next five opponents, from his club's fixtures.
+        self.assertIn("const fxByClub = Object.fromEntries(FTB.map(t => [t.short_name, t.fixtures]));", block)
+        self.assertIn("(D.all_players || []).filter(p => p.owner_entry_id === eid)", block)
+        self.assertIn('for (const pos of ["GKP", "DEF", "MID", "FWD"])', block)
+        self.assertIn("avg ${p.avg == null ? \"–\" : p.avg.toFixed(1)}", block)
+        # Team comparison: easy (difficulty 1-2) fixtures per gameweek, tap to pick.
+        self.assertIn("p.fx[i] && p.fx[i].difficulty <= 2", block)
+        self.assertIn('"Easy fixtures per gameweek (more is better)"', block)
+        self.assertIn('localStorage.setItem("squad-fixtures-team"', block)
+        self.assertNotIn("?sq=", HTML)
+        self.assertNotIn("gridA", HTML)
+
     def test_live_round_highlights_players_who_have_played(self):
         self.assertIn('class: `player-chip ${st}${p.minutes > 0 ? " played" : ""}', HTML)
         # On a green pitch, a green "played" tint is hard to see, so players

@@ -325,6 +325,26 @@ td.win.bench-pts { color: var(--muted); font-weight: 400; }
 .fresh-pill { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40;
   border: 0; border-radius: 999px; padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
   background: var(--good); color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+.sq-strip { display: grid; gap: 4px; }
+.sq-head, .sq-line { display: grid; grid-template-columns: minmax(0, 1fr) repeat(5, 44px); gap: 4px; align-items: center; }
+.sq-head span { font-size: 11px; color: var(--ink-2); text-align: center; font-weight: 600; }
+.sq-pos { font-size: 11px; font-weight: 700; color: var(--ink-2); letter-spacing: .04em; margin-top: 8px; }
+.sq-who { min-width: 0; display: flex; flex-direction: column; }
+.sq-who .sq-nm { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-who .sq-sub { font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
+.sqx { height: 34px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 11.5px; font-weight: 750; line-height: 1.05; }
+.sqx small { font-size: 9.5px; font-weight: 600; opacity: .8; }
+.sqx.none { background: var(--wash); color: var(--muted); }
+.sq-over { display: grid; gap: 4px; }
+.sq-orow { all: unset; display: grid; grid-template-columns: minmax(0, 1fr) repeat(5, 36px) 40px; gap: 4px; align-items: center; cursor: pointer; border-radius: 8px; padding: 2px; }
+.sq-orow.head { cursor: default; font-size: 11px; color: var(--ink-2); font-weight: 600; text-align: center; }
+.sq-orow.sel { box-shadow: inset 0 0 0 2px var(--ink-2); }
+.sq-orow:focus-visible { outline: 2px solid currentColor; }
+.sq-oname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+.sq-orow .who { min-width: 0; }
+.sq-ocell { height: 30px; line-height: 30px; text-align: center; border-radius: 6px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.sq-ocell.tot { background: transparent; color: var(--ink); }
 .pl-link { all: unset; cursor: pointer; text-decoration: underline dotted; text-decoration-color: var(--muted); text-underline-offset: 3px; }
 .pl-link:hover { text-decoration-style: solid; text-decoration-color: currentColor; }
 .pl-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 3px; }
@@ -1184,6 +1204,82 @@ pg = panels.transactions;
 
 /* players */
 pg = panels.players;
+/* squad fixtures: each manager's players and their next five opponents,
+   coloured by FPL difficulty like the Fixtures tab -- for transfer calls.
+   On top, how many of each squad's players have an easy fixture each
+   gameweek; below, the chosen squad as a compact strip by position. */
+{
+  const FTB = D.fixtures_by_team || [];
+  const fxByClub = Object.fromEntries(FTB.map(t => [t.short_name, t.fixtures]));
+  const nCols = Math.max(0, ...FTB.map(t => t.fixtures.length));
+  const colName = i => {
+    const g = [...new Set(FTB.map(t => t.fixtures[i]).filter(Boolean).map(f => f.gw))];
+    return g.length === 1 && g[0] != null ? `GW${g[0]}` : `Fixture ${i + 1}`;
+  };
+  const POS_RANK = { GKP: 0, DEF: 1, MID: 2, FWD: 3 };
+  const STATUS = { d: "Doubtful", i: "Injured", s: "Suspended", u: "Unavailable", n: "Unavailable" };
+  const squadOf = eid => (D.all_players || []).filter(p => p.owner_entry_id === eid)
+    .map(p => {
+      const fx = fxByClub[p.club] || [];
+      const ds = fx.map(f => f.difficulty).filter(v => v != null);
+      return { ...p, fx, avg: ds.length ? ds.reduce((a, b) => a + b, 0) / ds.length : null };
+    });
+  const flag = p => STATUS[p.status] ? h("span", { class: `sg-flag ${p.status === "d" ? "warn" : "bad"}`, style: "margin-left:0",
+    title: p.news || STATUS[p.status] }, p.status === "d" && p.chance != null ? `${p.chance}%` : STATUS[p.status]) : null;
+  const tip = f => `GW${f.gw}: ${f.home ? "home" : "away"} vs ${f.opponent}, difficulty ${f.difficulty}/5${f.kickoff ? " · " + new Date(f.kickoff).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : ""}`;
+  const chip = f => f ? h("span", { class: "sqx", style: `background:${fdrColor(f.difficulty)};color:${fdrInk(f.difficulty)}`, title: tip(f) },
+    f.opponent, h("small", {}, `${f.favourite === true ? "★ " : ""}${f.home ? "H" : "A"}`)) : h("span", { class: "sqx none" }, "–");
+  let teamId = ranked[0].entry_id;
+  try { const saved = Number(localStorage.getItem("squad-fixtures-team")); if (byId[saved]) teamId = saved; } catch (e) {}
+  const host = h("div", {});
+  const tabs = ranked.map(m => h("button", { type: "button", class: "teamtab", "aria-selected": "false",
+    onclick: () => { teamId = m.entry_id; try { localStorage.setItem("squad-fixtures-team", String(teamId)); } catch (e) {} paint(); } }, dot(m), nameOf(m)));
+
+  function stripB(squad) {
+    const rows = [h("div", { class: "sq-head" }, h("span", {}, ""), Array.from({ length: nCols }, (_, i) => h("span", {}, colName(i).replace("Fixture ", "F"))))];
+    for (const pos of ["GKP", "DEF", "MID", "FWD"]) {
+      const group = squad.filter(p => p.pos === pos).sort((a, b) => (a.avg ?? 9) - (b.avg ?? 9));
+      if (!group.length) continue;
+      rows.push(h("div", { class: "sq-pos" }, pos));
+      for (const p of group) rows.push(h("div", { class: "sq-line" },
+        h("span", { class: "sq-who" }, h("span", { class: "sq-nm" }, playerLink(p)),
+          h("span", { class: "sq-sub" }, `${p.club} · avg ${p.avg == null ? "–" : p.avg.toFixed(1)}`, flag(p))),
+        Array.from({ length: nCols }, (_, i) => chip(p.fx[i]))));
+    }
+    return h("div", { class: "sq-strip" }, rows);
+  }
+  function overviewC() {
+    // How many of each squad's players have an easy fixture (difficulty 1-2)
+    // in each gameweek -- a team-level "who has the kind run" comparison.
+    const easy = (eid, i) => squadOf(eid).filter(p => p.fx[i] && p.fx[i].difficulty <= 2).length;
+    const max = Math.max(1, ...ranked.flatMap(m => Array.from({ length: nCols }, (_, i) => easy(m.entry_id, i))));
+    return h("div", { class: "card", style: "margin-bottom:12px" }, h("h3", { class: "card-title", style: "margin:0 0 4px" }, "Easy fixtures per gameweek (more is better)"),
+      h("p", { class: "sub", style: "margin:0 0 8px" }, "Players with a difficulty 1–2 fixture, out of 15. Tap a team to see its squad."),
+      h("div", { class: "sq-over" },
+        h("div", { class: "sq-orow head" }, h("span", {}, ""), Array.from({ length: nCols }, (_, i) => h("span", {}, colName(i))), h("span", {}, "Total")),
+        ranked.map(m => {
+          const vals = Array.from({ length: nCols }, (_, i) => easy(m.entry_id, i));
+          return h("button", { type: "button", class: `sq-orow${m.entry_id === teamId ? " sel" : ""}`,
+              onclick: () => { teamId = m.entry_id; try { localStorage.setItem("squad-fixtures-team", String(teamId)); } catch (e) {} paint(); } },
+            h("span", { class: "who" }, dot(m), h("span", { class: "sq-oname" }, nameOf(m))),
+            vals.map(v => h("span", { class: "sq-ocell", style: `background:color-mix(in oklab, var(--fdr-2) ${Math.round((v / max) * 85) + 8}%, var(--wash));color:${v / max > .55 ? "#0b0b0b" : "var(--ink)"}` }, v)),
+            h("span", { class: "sq-ocell tot" }, vals.reduce((a, b) => a + b, 0)));
+        })));
+  }
+  function paint() {
+    tabs.forEach((t, i) => t.setAttribute("aria-selected", String(ranked[i].entry_id === teamId)));
+    const squad = squadOf(teamId);
+    host.textContent = "";
+    host.append(overviewC());
+    host.append(card(nameOf(byId[teamId]), null, squad.length ? stripB(squad) : emptyMsg("No players in this squad.")));
+  }
+  if (FTB.length) {
+    pg.append(section("Squad fixtures"));
+    pg.append(h("p", { class: "sub" }, "Each player's next five opponents, coloured by FPL difficulty (1 easy – 5 hard); avg under the name, lower is easier. ★ = stronger side."));
+    pg.append(h("div", { class: "teamtabs", role: "tablist" }, tabs), host);
+    paint();
+  }
+}
 if (gws.length) {
   const P = D.players;
   const SCORER_COLS = [
