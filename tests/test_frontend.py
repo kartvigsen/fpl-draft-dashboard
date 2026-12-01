@@ -773,3 +773,28 @@ class SectionNavTest(unittest.TestCase):
     def test_no_preview_switch_or_old_tab_bar_left(self):
         for needle in ("data-nav", "MOCK-UP", "const TABS", "tabBtns", 'class: "tabs"'):
             self.assertNotIn(needle, HTML)
+
+
+class LiveManagerPickerTest(unittest.TestCase):
+    """Live round: one full-width button with the chosen manager and live
+    score; tapping it lists all four with live scores (was three rows of
+    name buttons)."""
+
+    def test_button_shows_the_chosen_manager_and_live_score(self):
+        self.assertIn('const pkBtn = h("button", { type: "button", class: "pk-btn", "aria-haspopup": "listbox", "aria-expanded": "false",', HTML)
+        self.assertIn('h("b", { class: "sb-score", title: "Live score" }, liveScore(am))', HTML)
+        self.assertIn("const liveScore = m => (teamsById[m.entry_id] || {}).score ?? 0;", HTML)
+
+    def test_list_has_every_manager_with_their_score(self):
+        self.assertIn('const pkList = h("div", { class: "pk-list", role: "listbox", "aria-label": "Choose a manager", hidden: true }, tabs);', HTML)
+        self.assertIn('dot(m), h("span", { class: "sb-name" }, nameOf(m)), h("b", { class: "sb-score" }, liveScore(m))', HTML)
+
+    def test_closes_on_choice_outside_tap_and_escape(self):
+        self.assertIn("onclick: () => { activeEntryId = m.entry_id; paintPitch(); closePicker(true); } }", HTML)
+        self.assertIn('document.addEventListener("click", ev => { if (!picker.contains(ev.target)) closePicker(false); });', HTML)
+        self.assertIn('if (ev.key === "Escape") { closePicker(true); return; }', HTML)
+
+    def test_tap_target_and_no_mock_up_left(self):
+        self.assertIn(".pk-btn { width: 100%; min-height: 48px;", HTML)
+        for needle in ("PICKER", "picker-a", "picker-b"):
+            self.assertNotIn(needle, HTML)
