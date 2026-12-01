@@ -201,9 +201,12 @@ details .tbl-wrap { margin-top: 8px; }
 .sg-club { color: var(--ink-2); font-size: 12px; }
 .sg-meta { color: var(--muted); font-size: 12px; }
 .sg-meta .nw { white-space: nowrap; }
-.sg-flag { margin-left: 6px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; }
-.sg-flag.warn { background: var(--series-4); color: #0b0b0b; }
-.sg-flag.bad { background: var(--bad); color: #fff; }
+/* status label after a name: a light tint with coloured text, not a solid pill */
+.sg-flag { margin-left: 6px; display: inline-block; font-size: 11px; font-weight: 700; line-height: 17px; padding: 0 5px; border-radius: 5px; white-space: nowrap; }
+.sg-flag.warn { background: color-mix(in oklab, #e8b100 20%, transparent); color: var(--flag-warn, #7a5200); }
+.sg-flag.bad { background: color-mix(in oklab, var(--bad) 12%, transparent); color: var(--flag-bad, #b3123f); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --flag-warn: #f2c94c; --flag-bad: #ff7b9c; } }
+:root[data-theme="dark"] { --flag-warn: #f2c94c; --flag-bad: #ff7b9c; }
 .sg-fx { flex: none; display: flex; gap: 2px; }
 .sg-chip { width: 17px; height: 20px; line-height: 20px; text-align: center; border-radius: 4px; font-size: 11px; font-weight: 700; background: var(--wash); color: var(--ink-2); }
 .sg-foot { margin-top: 12px; }
@@ -349,7 +352,6 @@ td.win.bench-pts { color: var(--muted); font-weight: 400; }
 .pl-link:hover { text-decoration-style: solid; text-decoration-color: currentColor; }
 .pl-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 3px; }
 .ph-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 6px; }
-.ph-meta .sg-flag { margin-left: 0; }
 .ph-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 8px 0 12px; }
 .ph-tile { background: var(--wash); border-radius: 8px; padding: 6px 2px; text-align: center; }
 .ph-tile b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -663,6 +665,26 @@ tr.owned td:first-child { box-shadow: inset 3px 0 0 var(--good); }
   .fdr .club-btn .pos { padding: 0 3px; }
   .card { padding-left: 10px; padding-right: 10px; }
 }
+
+.ph-avail { border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; background: color-mix(in oklab, var(--bad) 9%, var(--surface)); }
+.ph-avail.warn { background: color-mix(in oklab, #e8b100 14%, var(--surface)); }
+.ph-avail-head { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-size: 13px; color: var(--ink-2); }
+.ph-avail-head b { color: var(--flag-bad, #b3123f); font-size: 14px; }
+.ph-avail.warn .ph-avail-head b { color: var(--flag-warn, #7a5200); }
+.ph-avail-fx { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.ph-avail-fx > div { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; }
+.ph-avail-gw { font-size: 11px; color: var(--muted); text-align: center; }
+/* fixtures a player will miss: grey stripes, opponent crossed out, red
+   "OUT"; "?" when the return date is unknown; amber outline for a doubt */
+.sqx { position: relative; }
+.av-badge { position: absolute; top: -6px; right: -5px; font-style: normal; font-size: 11px; font-weight: 800; line-height: 16px; min-width: 16px; height: 16px;
+  padding: 0 3px; border-radius: 999px; text-align: center; box-shadow: 0 0 0 2px var(--surface); background: var(--ink-2); color: var(--surface); }
+.sqx.av-out, .sg-chip.av-out { background: repeating-linear-gradient(135deg, var(--wash) 0 6px, color-mix(in oklab, var(--wash) 70%, var(--muted)) 6px 7px) !important;
+  color: var(--muted) !important; }
+.sqx.av-out .sqx-opp { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.sqx.av-out small, .sg-chip.av-out { color: var(--bad) !important; opacity: 1; font-weight: 800; }
+.sqx.av-doubt, .sg-chip.av-doubt { box-shadow: inset 0 0 0 2.5px #e8b100; }
+.sg-chip.av-unknown { box-shadow: inset 0 0 0 2px var(--ink-2); }
 </style>
 </head>
 <body>
@@ -762,31 +784,16 @@ function niceTicks(min, max, count = 5) {
 
 /* ---------- line chart with crosshair + tooltip ---------- */
 const redraws = [];
-const measureCtx = document.createElement("canvas").getContext("2d");
-function textWidth(t, px) {
-  measureCtx.font = `${px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-  return measureCtx.measureText(t).width;
-}
-// Team names drawn inside the chart, in a strip above the lines (instead of a
-// separate legend above the card), wrapping onto more rows as width requires.
-const NAME_PX = 11.5, NAME_ROW = 18;
-function nameRows(series, width) {
-  const rows = [[]]; let x = 0;
-  for (const s of series) {
-    const w = 18 + textWidth(nameOf(s.m), NAME_PX) + 14;
-    if (x + w > width && rows[rows.length - 1].length) { rows.push([]); x = 0; }
-    rows[rows.length - 1].push({ s, x }); x += w;
-  }
-  return rows;
-}
+// Charts with cfg.names label each line at its end with the team's short
+// name (LOS, FCB...), nudged apart when lines finish close together -- no
+// legend to match colours against. Tap a name to pick out that line.
 function lineChart(host, cfg) {
   const render = () => {
     host.textContent = "";
     const W = Math.max(280, host.clientWidth);
-    const m = { l: 38, r: 14, t: 14, b: 28 };
-    const rowsTop = cfg.names ? nameRows(cfg.series, W - m.l - m.r) : [];
-    if (rowsTop.length) m.t += rowsTop.length * NAME_ROW + 4;
-    const H = (cfg.height || 270) + (rowsTop.length ? rowsTop.length * NAME_ROW + 4 : 0);
+    const endLabels = !!cfg.names;
+    const m = { l: 38, r: endLabels ? 50 : 14, t: 14, b: 28 };
+    const H = cfg.height || 270;
     const iw = W - m.l - m.r, ih = H - m.t - m.b;
     const all = cfg.series.flatMap(s => s.values);
     let lo, hi, ticks;
@@ -818,22 +825,35 @@ function lineChart(host, cfg) {
     // end dots (>= 8px, 2px surface ring)
     for (const s of cfg.series) {
       const i = s.values.length - 1;
+      if (endLabels) continue; // the end label carries the dot
       svg.append(sv("circle", { cx: X(i), cy: Y(s.values[i]), r: 4, fill: col(s.m), stroke: "var(--surface)", "stroke-width": 2, opacity: faded(s) ? 0.18 : 1 }));
     }
-    if (rowsTop.length) {
-      rowsTop.forEach((row, r) => row.forEach(({ s, x }) => {
-        const y = 14 + r * NAME_ROW + 9, wName = 18 + textWidth(nameOf(s.m), NAME_PX);
-        const g = sv("g", { class: "lc-name", role: "button", tabindex: "0", opacity: faded(s) ? 0.4 : 1,
+    if (endLabels) {
+      // Short names right of each line's last point, nudged apart so they
+      // never overlap; tap one to pick out that line.
+      const ends = cfg.series.map(s => ({ s, y: Y(s.values[s.values.length - 1]) })).sort((a, b) => a.y - b.y);
+      const GAP = 15;
+      for (let k = 1; k < ends.length; k++) ends[k].y = Math.max(ends[k].y, ends[k - 1].y + GAP);
+      const over = ends.length ? ends[ends.length - 1].y - (m.t + ih) : 0;
+      if (over > 0) ends.forEach(e => { e.y -= over; });
+      for (let k = ends.length - 2; k >= 0; k--) ends[k].y = Math.min(ends[k].y, ends[k + 1].y - GAP);
+      const xEnd = X(n - 1) + 8;
+      // a thin leader from the last point to a label that had to move
+      for (const { s, y } of ends) {
+        const y0 = Y(s.values[s.values.length - 1]);
+        svg.append(sv("circle", { cx: X(n - 1), cy: y0, r: 4, fill: col(s.m), stroke: "var(--surface)", "stroke-width": 2, opacity: faded(s) ? 0.18 : 1 }));
+        if (Math.abs(y - y0) > 3) svg.append(sv("path", { d: `M${X(n - 1) + 4} ${y0} L${xEnd + 1} ${y}`, stroke: col(s.m), "stroke-width": 1, fill: "none", opacity: faded(s) ? 0.18 : 0.7 }));
+      }
+      for (const { s, y } of ends) {
+        const g = sv("g", { class: "lc-name", role: "button", tabindex: "0", opacity: faded(s) ? 0.35 : 1,
           "aria-pressed": String(hl === s.m.entry_id), "aria-label": `Highlight ${nameOf(s.m)}` });
-        g.append(sv("rect", { x: m.l + x - 4, y: y - 12, width: wName + 8, height: 24, rx: 6,
-          fill: hl === s.m.entry_id ? "var(--wash)" : "transparent" }));
-        g.append(sv("line", { x1: m.l + x, x2: m.l + x + 12, y1: y, y2: y, stroke: col(s.m), "stroke-width": 3, "stroke-linecap": "round" }));
-        g.append(sv("text", { x: m.l + x + 18, y: y + 4, fill: "var(--ink-2)", "font-size": NAME_PX, "font-weight": hl === s.m.entry_id ? 700 : 400 }, nameOf(s.m)));
+        g.append(sv("rect", { x: xEnd - 3, y: y - 11, width: 42, height: 22, rx: 5, fill: hl === s.m.entry_id ? "var(--wash)" : "transparent" }));
+        g.append(sv("text", { x: xEnd + 4, y: y + 4, fill: "var(--ink-2)", "font-size": 11, "font-weight": 750 }, mgrShort(s.m), sv("title", {}, nameOf(s.m))));
         const toggle = () => { host._hl = hl === s.m.entry_id ? null : s.m.entry_id; render(); };
         g.addEventListener("click", toggle);
         g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } });
         svg.append(g);
-      }));
+      }
     }
     // selective labels for the extremes
     for (const lab of cfg.labels || []) {
@@ -1120,7 +1140,46 @@ function managerPicker({ active, onPick, score = null, label = "Choose a manager
   el.setActive = id => { cur = id; sync(); }; // when something else picks the manager
   return el;
 }
-const HSTATUS = { d: "Doubtful", i: "Injured", s: "Suspended", u: "Unavailable", n: "Unavailable" };
+/* availability from FPL's news, shared by Squad fixtures and Transfer
+   suggestions. p.back is the date he can play again ("Expected back 20
+   Dec", "Suspended until 5 Dec"); fixtures before it are "out". With no
+   date (injured/suspended, "Unknown return date") he's out next time and
+   "unknown" after; a doubt marks the next fixture "doubt". */
+const AV_STATUS = { d: "Doubtful", i: "Injured", s: "Suspended", u: "Unavailable", n: "Unavailable" };
+const backText = p => p.back ? new Date(p.back + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+function fixtureAvail(p, f, i) {
+  // Data built before return dates existed has no "back" field at all:
+  // mark nothing rather than call a dated injury "unknown".
+  if (!f || !p || !("back" in p)) return null;
+  if (p.back) return f.kickoff && f.kickoff.slice(0, 10) < p.back ? "out" : null;
+  if (["i", "s", "n"].includes(p.status)) return i === 0 ? "out" : "unknown";
+  if (p.status === "d" && p.chance != null && i === 0) return "doubt";
+  return null;
+}
+const availNote = (p, av) => av === "out" ? ` · misses it (${p.news || AV_STATUS[p.status]})`
+  : av === "unknown" ? ` · may miss it (${p.news || AV_STATUS[p.status]})` : av === "doubt" ? ` · ${p.chance}% chance of playing` : "";
+// Player pop-up: injury, suspension or doubt in one box -- the reason and
+// return date from FPL's news, and his next five fixtures with the ones he
+// misses marked (the lists themselves only mark the fixtures).
+function availabilityBox(p) {
+  if (!AV_STATUS[p.status] && !p.back) return "";
+  if (!("back" in p)) return p.news ? h("p", { class: "sub", style: "margin-top:0" }, p.news) : "";
+  const warn = p.status === "d";
+  const head = warn ? `${p.chance != null ? p.chance + "% chance of playing" : "Doubtful"}`
+    : p.back ? `${AV_STATUS[p.status] || "Out"} · back ${backText(p)}`
+    : p.status === "u" ? AV_STATUS.u : `${AV_STATUS[p.status]} · return date unknown`;
+  const fx = p.status === "u" ? [] : ((D.fixtures_by_team || []).find(t => t.short_name === p.club) || {}).fixtures || [];
+  return h("div", { class: `ph-avail ${warn ? "warn" : "bad"}` },
+    h("div", { class: "ph-avail-head" }, h("b", {}, head), p.news ? h("span", {}, p.news) : null),
+    fx.length ? h("div", { class: "ph-avail-fx" }, fx.map((f, i) => {
+      const av = fixtureAvail(p, f, i);
+      return h("div", {}, h("span", { class: "ph-avail-gw" }, f.gw ? `GW${f.gw}` : ""),
+        h("span", { class: `sqx${av ? " av-" + av : ""}`, style: `background:${fdrColor(f.difficulty)};color:${fdrInk(f.difficulty)}`,
+          title: `${f.home ? "Home" : "Away"} vs ${f.opponent}${availNote(p, av)}` },
+          h("span", { class: "sqx-opp" }, f.opponent), h("small", {}, av === "out" ? "OUT" : f.home ? "H" : "A"),
+          av === "unknown" ? h("i", { class: "av-badge unk", "aria-hidden": "true" }, "?") : null));
+    })) : null);
+}
 function playerMatches(p) {
   const F = PH.fields, idx = k => F.indexOf(k);
   const played = new Map((PH.rows[p.id] || []).map(r => [String(r[idx("fixture")]),
@@ -1180,10 +1239,8 @@ function openPlayerHistory(pOrId) {
   modalCard.append(
     h("button", { type: "button", class: "ghost", style: "float:right", onclick: closeModal }, "Close"),
     h("h3", { class: "mx-title", style: "clear:left" }, p.name),
-    h("p", { class: "sub ph-meta" }, `${p.club} · ${p.pos} · `, owner,
-      HSTATUS[p.status] ? h("span", { class: `sg-flag ${p.status === "d" ? "warn" : "bad"}`, title: p.news || HSTATUS[p.status] },
-        p.status === "d" && p.chance != null ? `${p.chance}%` : HSTATUS[p.status]) : null),
-    p.news ? h("p", { class: "sub", style: "margin-top:0" }, p.news) : "",
+    h("p", { class: "sub ph-meta" }, `${p.club} · ${p.pos} · `, owner),
+    availabilityBox(p),
     h("div", { class: "ph-tiles" }, tile("Pts", fmt(p.total_points)), tile("Min", fmt(p.minutes)), tile("G", fmt(p.goals_scored)),
       tile("A", fmt(p.assists)), tile("CS", fmt(p.clean_sheets)), gk ? tile("Saves", fmt(p.saves)) : tile("DC", fmt(p.defensive_contribution)), tile("B", fmt(p.bonus))),
     rows.length ? h("div", { class: "tbl-wrap" }, h("table", { class: "mx-tbl sq-tbl ph-tbl" },
@@ -1396,22 +1453,17 @@ pg = panels.transactions;
   const T = D.transactions;
   const TS = D.transfer_suggestions;
   if (TS) {
-    const STATUS = { i: "Injured", s: "Suspended", u: "Unavailable", d: "Doubtful" };
-    const chips = p => h("span", { class: "sg-fx" }, p.fixtures.map(f =>
-      h("span", { class: "sg-chip", title: `GW${f.gw}: ${f.opponent} (${f.home ? "H" : "A"}), difficulty ${f.difficulty ?? "?"}`,
-        style: f.difficulty ? `background:${fdrColor(f.difficulty)};color:${fdrInk(f.difficulty)}` : null }, f.difficulty ?? "–")));
-    const flag = p => {
-      if (!STATUS[p.status]) return null;
-      const label = p.status === "d" && p.chance != null ? `${p.chance}%` : STATUS[p.status];
-      return h("span", { class: `sg-flag ${p.status === "d" ? "warn" : "bad"}`, title: p.news || STATUS[p.status] }, label);
-    };
+    const chips = p => h("span", { class: "sg-fx" }, p.fixtures.map((f, i) => {
+      const av = fixtureAvail(p, f, i);
+      return h("span", { class: `sg-chip${av ? " av-" + av : ""}`, title: `GW${f.gw}: ${f.opponent} (${f.home ? "H" : "A"}), difficulty ${f.difficulty ?? "?"}${availNote(p, av)}`,
+        style: f.difficulty ? `background:${fdrColor(f.difficulty)};color:${fdrInk(f.difficulty)}` : null }, av === "out" ? "✕" : f.difficulty ?? "–");
+    }));
     const playerRow = (p, kind) => h("div", { class: "sg-row" },
       h("span", { class: `sg-tag ${kind}` }, kind === "in" ? "IN" : "OUT"),
       h("div", { class: "sg-who" },
-        h("div", { class: "sg-name" }, h("b", {}, playerLink(p)), " ", h("span", { class: "sg-club" }, p.club), flag(p)),
+        h("div", { class: "sg-name" }, h("b", {}, playerLink(p)), " ", h("span", { class: "sg-club" }, p.club)),
         h("div", { class: "sg-meta" },
-          [`form ${p.form.toFixed(1)}`, `${p.ppg.toFixed(1)} ppg`, `${fmt(p.minutes)} min`].flatMap((t, i) => [i ? " · " : null, h("span", { class: "nw" }, t)]),
-          p.news ? ` · ${p.news}` : null)),
+          [`form ${p.form.toFixed(1)}`, `${p.ppg.toFixed(1)} ppg`, `${fmt(p.minutes)} min`].flatMap((t, i) => [i ? " · " : null, h("span", { class: "nw" }, t)]))),
       chips(p));
     const suggestion = s => h("div", { class: "sg" },
       h("div", { class: "sg-head" }, h("span", { class: "sg-pos" }, s.pos), h("span", { class: "sg-gain" }, `+${s.gain.toFixed(1)}`),
@@ -1543,18 +1595,20 @@ pg = panels.players;
     return g.length === 1 && g[0] != null ? `GW${g[0]}` : `Fixture ${i + 1}`;
   };
   const POS_RANK = { GKP: 0, DEF: 1, MID: 2, FWD: 3 };
-  const STATUS = { d: "Doubtful", i: "Injured", s: "Suspended", u: "Unavailable", n: "Unavailable" };
   const squadOf = eid => (D.all_players || []).filter(p => p.owner_entry_id === eid)
     .map(p => {
       const fx = fxByClub[p.club] || [];
       const ds = fx.map(f => f.difficulty).filter(v => v != null);
       return { ...p, fx, avg: ds.length ? ds.reduce((a, b) => a + b, 0) / ds.length : null };
     });
-  const flag = p => STATUS[p.status] ? h("span", { class: `sg-flag ${p.status === "d" ? "warn" : "bad"}`, style: "margin-left:0",
-    title: p.news || STATUS[p.status] }, p.status === "d" && p.chance != null ? `${p.chance}%` : STATUS[p.status]) : null;
   const tip = f => `GW${f.gw}: ${f.home ? "home" : "away"} vs ${f.opponent}, difficulty ${f.difficulty}/5${f.kickoff ? " · " + new Date(f.kickoff).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : ""}`;
-  const chip = f => f ? h("span", { class: "sqx", style: `background:${fdrColor(f.difficulty)};color:${fdrInk(f.difficulty)}`, title: tip(f) },
-    f.opponent, h("small", {}, `${f.favourite === true ? "★ " : ""}${f.home ? "H" : "A"}`)) : h("span", { class: "sqx none" }, "–");
+  const chip = (f, p, i) => {
+    if (!f) return h("span", { class: "sqx none" }, "–");
+    const av = fixtureAvail(p, f, i), why = av ? availNote(p, av) : "";
+    return h("span", { class: `sqx${av ? " av-" + av : ""}`, style: `background:${fdrColor(f.difficulty)};color:${fdrInk(f.difficulty)}`, title: tip(f) + why },
+      h("span", { class: "sqx-opp" }, f.opponent), h("small", {}, av === "out" ? "OUT" : `${f.favourite === true ? "★ " : ""}${f.home ? "H" : "A"}`),
+      av === "unknown" ? h("i", { class: "av-badge unk", "aria-hidden": "true" }, "?") : null);
+  };
   let teamId = ranked[0].entry_id;
   try { const saved = Number(localStorage.getItem("squad-fixtures-team")); if (byId[saved]) teamId = saved; } catch (e) {}
   const host = h("div", {});
@@ -1569,8 +1623,8 @@ pg = panels.players;
       rows.push(h("div", { class: "sq-pos" }, pos));
       for (const p of group) rows.push(h("div", { class: "sq-line" },
         h("span", { class: "sq-who" }, h("span", { class: "sq-nm" }, playerLink(p)),
-          h("span", { class: "sq-sub" }, `${p.club} · avg ${p.avg == null ? "–" : p.avg.toFixed(1)}`, flag(p))),
-        Array.from({ length: nCols }, (_, i) => chip(p.fx[i]))));
+          h("span", { class: "sq-sub" }, `${p.club} · avg ${p.avg == null ? "–" : p.avg.toFixed(1)}`)),
+        Array.from({ length: nCols }, (_, i) => chip(p.fx[i], p, i))));
     }
     return h("div", { class: "sq-strip" }, rows);
   }

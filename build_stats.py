@@ -15,6 +15,7 @@ list; round scores are derived):
     separate stat.
 """
 import json
+import re
 import statistics
 import sys
 from datetime import datetime, timezone
@@ -81,6 +82,38 @@ def _sum_by_element(per_fixture):
         for e, v in awards.items():
             tot[e] = tot.get(e, 0) + v
     return tot
+
+
+_MONTHS = {m: i for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+_BACK_RE = re.compile(r"(?:expected back|until)\s+(\d{1,2})\s+([a-z]{3})", re.I)
+
+
+def return_date(news, news_added=None):
+    """The date a player is available again, from FPL's news text:
+    "Hamstring injury - Expected back 12 Dec" or "Suspended until 5 Dec"
+    give "YYYY-MM-DD" (FPL's date is the first day he can play again).
+    The news has no year, so it's the first such date on or after the day
+    the news was added (a December note about "1 Feb" means next year).
+    None when there's no date ("Unknown return date", a doubt, no news)."""
+    m = _BACK_RE.search(news or "")
+    if not m or m.group(2).lower() not in _MONTHS:
+        return None
+    day, month = int(m.group(1)), _MONTHS[m.group(2).lower()]
+    try:
+        base = datetime.fromisoformat(str(news_added).replace("Z", "+00:00")).date() if news_added else None
+    except ValueError:
+        base = None
+    base = base or datetime.now(timezone.utc).date()
+    for year in (base.year, base.year + 1):
+        try:
+            d = base.replace(year=year, month=month, day=day)
+        except ValueError:
+            continue
+        # a few days' slack: news added on 6 Dec saying "until 5 Dec" is this year
+        if (d - base).days >= -7:
+            return d.isoformat()
+    return None
 
 
 def _num(v):
@@ -385,6 +418,7 @@ def build(raw=RAW, now=None):
             "status": p.get("status") or "a",
             "news": p.get("news") or "",
             "chance": p.get("chance_of_playing_next_round"),
+            "back": return_date(p.get("news"), p.get("news_added")),
         })
     all_players.sort(key=lambda r: r["name"])
 
@@ -942,7 +976,7 @@ def _transfer_suggestions(boot, teams, status_list, owner_by_element, eids, clas
         rows = []
         for f in own:
             home = f.get("team_h") == cid
-            rows.append({"gw": f.get("event"), "home": home,
+            rows.append({"gw": f.get("event"), "home": home, "kickoff": f.get("kickoff_time"),
                          "opponent": classic_short.get(f.get("team_a") if home else f.get("team_h"), "?"),
                          "difficulty": f.get("team_h_difficulty") if home else f.get("team_a_difficulty")})
         return rows
@@ -970,6 +1004,7 @@ def _transfer_suggestions(boot, teams, status_list, owner_by_element, eids, clas
             "status": status,
             "chance": p.get("chance_of_playing_next_round"),
             "news": p.get("news") or "",
+            "back": return_date(p.get("news"), p.get("news_added")),
             "avg_fdr": avg_fdr,
             "fixtures": fx,
             "outlook": round(outlook, 1),
