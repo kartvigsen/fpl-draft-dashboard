@@ -220,10 +220,11 @@ details.info[open] .sub { margin-top: 6px; }
 .player-chip.subbed .st { color: #6e5300; }
 /* a player whose match is live */
 .live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: mx-blink 1s step-end infinite; }
-.live-badge { position: absolute; top: -9px; right: -6px; display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; height: 16px;
-  border-radius: 5px; background: #16a34a; color: #fff; font-size: 9.5px; font-weight: 800; letter-spacing: .03em; box-shadow: 0 0 0 2px #fff; }
-.live-badge.beside-cap { right: 16px; }
-.chip-legend .live-badge { position: static; box-shadow: none; }
+/* A player whose match is on: the bottom line of his card leads with a
+   green pill with the match clock, clear of his name. */
+.live-pill { display: inline-flex; align-items: center; gap: 3px; vertical-align: 1px; background: #16a34a; color: #fff;
+  border-radius: 999px; padding: 1px 6px; font-weight: 800; font-size: 9.5px; letter-spacing: .02em; }
+.chip-legend .live-pill { vertical-align: 0; }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 .chip-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0; margin: 12px 0 0; font-size: 12px; color: var(--ink-2); }
 .chip-legend li { display: inline-flex; align-items: center; gap: 6px; }
@@ -525,7 +526,6 @@ a.tile:hover { background: var(--wash); }
 :root[data-skin] .player-chip.dnp .nm { box-shadow: inset 0 -3px 0 #d43c3c; }
 :root[data-skin] .player-chip.subbed, :root[data-skin] .player-chip.dnp { box-shadow: 0 4px 10px -2px rgba(0,0,0,.35); }
 :root[data-skin] .bonus-box.corner { top: -9px; z-index: 2; }
-:root[data-skin] .live-badge { z-index: 2; }
 /* live match rows and pills */
 :root[data-skin] .fresh-pill { background: var(--hero); color: #1a0526; }
 :root[data-skin] .pp-tab[aria-selected="true"] { background: var(--brand, var(--ink)); color: #fff; }
@@ -586,6 +586,7 @@ table.standings.compact tr.lead td.l small, table.standings.compact tr.lead td.g
 table.standings.compact tr.lead:hover td { background: var(--brand); }
 .st-foot { padding: 8px 16px 0; font-size: 12px; }
 .st-card + .tiles { margin-top: 0; }
+
 </style>
 </head>
 <body>
@@ -1688,11 +1689,17 @@ pg = panels.liveround;
       const m = (CR.matches || []).find(x => x.status === "live" && (x.home.short === p.team || x.away.short === p.team));
       return m && m.minutes > 0 ? `${m.minutes}'` : "";
     };
-    const liveMark = p => {
-      if (p.match !== "live") return null;
+    // A player whose match is on: a green pill with the match clock
+    // (or "LIVE" before the clock starts) leads his card's bottom line,
+    // followed by his stats or, for a substitute, the minute he came on.
+    const livePill = p => {
       const clk = liveClock(p);
-      return h("span", { class: `live-badge${p.is_captain || p.is_vice_captain ? " beside-cap" : ""}`,
-        title: `Match live${clk ? ", " + clk : ""}` }, h("i", { class: "live-dot" }), "LIVE");
+      return h("span", { class: "live-pill", title: `Match live${clk ? ", " + clk : ""}` }, h("i", { class: "live-dot" }), clk || "LIVE");
+    };
+    const bottomLine = (p, st) => {
+      if (p.match !== "live") return h("div", { class: "st" }, st === "subbed" ? subLine(p) : statLine(p));
+      const rest = st === "subbed" ? subLine(p) : statLine({ ...p, minutes: 0 });
+      return h("div", { class: "st" }, livePill(p), rest === "–" ? null : " " + rest);
     };
     // This round's fixture(s) for a player's club, written the football
     // way -- home team first -- with his own club in bold: "BRE v **ARS**"
@@ -1712,15 +1719,15 @@ pg = panels.liveround;
           title: `${p.name}: ${CHIP_TITLE[st]}`, onclick: () => openPlayerModal(p) },
         p.is_captain ? h("span", { class: "badge c", title: "Captain" }, "C") :
           p.is_vice_captain ? h("span", { class: "badge vc", title: "Vice-captain" }, "V") : null,
-        bonusBox(p.bonus, "corner", p.bonus_provisional), liveMark(p),
+        bonusBox(p.bonus, "corner", p.bonus_provisional),
         h("div", { class: "nm" }, p.name), h("div", { class: "cl" }, clubLine(p)),
         h("div", { class: "pt" }, fmt(p.points)),
-        h("div", { class: "st" }, st === "subbed" ? subLine(p) : statLine(p)));
+        bottomLine(p, st));
     };
     const chipLegend = () => h("ul", { class: "chip-legend", "aria-label": "Player colours" },
       [["started", "Started"], ["subbed", "Came on as sub"], ["dnp", "Didn't play"], ["pending", "Yet to play"]]
         .map(([k, label]) => h("li", {}, h("span", { class: `chip-key ${k}` }), label)),
-      h("li", {}, h("span", { class: "live-badge" }, h("i", { class: "live-dot" }), "LIVE"), "Match on now"));
+      h("li", {}, h("span", { class: "live-pill" }, h("i", { class: "live-dot" }), "58'"), "Match on now, with the clock"));
 
     const teamsById = Object.fromEntries(CR.teams.map(t => [t.entry_id, t]));
     let activeEntryId = ranked[0].entry_id;
