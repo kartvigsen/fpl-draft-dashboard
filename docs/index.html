@@ -2,7 +2,7 @@
 <html lang="en" data-skin="matchday">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FPL Draft Dashboard</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
@@ -50,7 +50,7 @@ body {
   margin: 0; background: var(--page); color: var(--ink);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 64px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px calc(96px + env(safe-area-inset-bottom)); }
 header.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 h1 { font-size: 24px; line-height: 1.2; margin: 0 0 4px; font-weight: 650; }
 h2 { font-size: 17px; margin: 40px 0 12px; font-weight: 650; }
@@ -322,7 +322,7 @@ details.info[open] .sub { margin-top: 6px; }
 .mx-bench .role-tag { font-size: 10px; line-height: 15px; padding: 0 6px; }
 .role-tag.role-bench { background: var(--wash); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--border); }
 td.win.bench-pts { color: var(--muted); font-weight: 400; }
-.fresh-pill { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40;
+.fresh-pill { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40;
   border: 0; border-radius: 999px; padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
   background: var(--good); color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
 .sq-strip { display: grid; gap: 4px; }
@@ -424,27 +424,10 @@ textarea {
 }
 .hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 [hidden] { display: none !important; }
-.tabs {
-  display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; margin-top: 18px;
-  position: sticky; top: 0; z-index: 10; box-shadow: inset 0 -1px 0 var(--grid);
-  overscroll-behavior-x: contain;
-  background:
-    linear-gradient(to right, var(--page) 50%, transparent) left / 24px 100% no-repeat local,
-    linear-gradient(to left, var(--page) 50%, transparent) right / 24px 100% no-repeat local,
-    linear-gradient(to right, rgba(0,0,0,.16), transparent) left / 10px 100% no-repeat scroll,
-    linear-gradient(to left, rgba(0,0,0,.16), transparent) right / 10px 100% no-repeat scroll,
-    var(--page);
-}
-.tabs::-webkit-scrollbar { display: none; }
-.tab {
-  flex: none; background: transparent; border: 0; border-bottom: 2px solid transparent;
-  color: var(--ink-2); font: inherit; font-weight: 600; padding: 10px 14px; cursor: pointer; border-radius: 8px 8px 0 0;
-}
-.tab:hover { color: var(--ink); background: var(--wash); }
-.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
 .panel { min-width: 0; }
 .panel:focus-visible { outline-offset: 6px; border-radius: 8px; }
-.panel > h2:first-child { margin-top: 24px; }
+.panel > h2:first-child { margin-top: 18px; }
+.panel > .card:first-child { margin-top: 12px; }
 a.tile { display: block; color: inherit; text-decoration: none; }
 a.tile:hover { background: var(--wash); }
 @media (max-width: 560px) {
@@ -493,20 +476,15 @@ a.tile:hover { background: var(--wash); }
 
 /* header: full-bleed gradient banner */
 :root[data-skin="matchday"] header.top {
-  margin: -20px -16px 0; padding: 22px 16px 20px; background: var(--hero); color: #1a0526; position: relative; overflow: hidden;
+  margin: -20px -16px 0; padding: 12px 16px; align-items: center; flex-wrap: nowrap; background: var(--hero); color: #1a0526; position: relative; overflow: hidden;
 }
 :root[data-skin="matchday"] header.top::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,.35), transparent 55%); }
 :root[data-skin="matchday"] header.top > * { position: relative; z-index: 1; }
-:root[data-skin="matchday"] header.top h1 { font-size: 30px; color: #1a0526; }
+:root[data-skin="matchday"] header.top h1 { font-size: 21px; margin: 0 0 1px; color: #1a0526; }
 :root[data-skin="matchday"] header.top .sub { color: rgba(26,5,38,.78); font-weight: 600; }
-:root[data-skin="matchday"] header.top button.ghost { background: rgba(255,255,255,.75); color: #2a0a3a; border-color: transparent; font-weight: 650; border-radius: 10px; }
+:root[data-skin="matchday"] header.top button.ghost { background: rgba(255,255,255,.75); color: #2a0a3a; border-color: transparent; font-weight: 650; border-radius: 14px; }
 :root[data-skin="matchday"] header.top button.ghost:hover { background: #fff; }
-/* tabs: deep purple bar, neon underline */
-:root[data-skin="matchday"] .tabs { margin: 0 -16px; padding: 0 8px; background: var(--brand); box-shadow: 0 6px 16px -10px rgba(55,0,60,.6); }
-:root[data-skin="matchday"] .tab { color: rgba(255,255,255,.72); font-weight: 650; padding: 13px 14px; border-bottom-width: 3px; border-radius: 0; }
-:root[data-skin="matchday"] .tab:hover { background: rgba(255,255,255,.06); color: #fff; }
-:root[data-skin="matchday"] .tab[aria-selected="true"] { color: #fff; border-bottom-color: var(--neon); }
 /* cards and tiles */
 :root[data-skin] .card, :root[data-skin] .tile { border: 0; border-radius: 18px; box-shadow: var(--card-shadow); }
 :root[data-skin] .tile { position: relative; overflow: hidden; padding-top: 18px; }
@@ -554,6 +532,60 @@ a.tile:hover { background: var(--wash); }
 :root[data-skin] .modal-card { border-radius: 20px; border: 0; box-shadow: 0 30px 60px -20px rgba(20,0,30,.6); }
 :root[data-skin] .modal-card h3 { font-size: 20px; }
 
+
+/* ===================== section bar (bottom of the screen) ===================== */
+.ic { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.ic .fill { fill: currentColor; stroke: none; }
+header.top .sub { font-size: 12.5px; }
+header.top .icon-btn { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; }
+.section-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: var(--brand, #37003c); box-shadow: 0 -8px 24px -12px rgba(20,0,30,.55);
+  padding: 4px max(6px, env(safe-area-inset-left)) env(safe-area-inset-bottom) max(6px, env(safe-area-inset-right)); }
+.nav-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 58px; padding: 6px 0;
+  background: none; border: 0; font: inherit; font-size: 11.5px; font-weight: 650; color: rgba(255,255,255,.72);
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nav-btn .ic { box-sizing: content-box; padding: 3px 16px; border-radius: 999px; transition: background .15s; }
+.nav-btn:hover { color: #fff; }
+.nav-btn[aria-current="page"] { color: #fff; }
+.nav-btn[aria-current="page"] .ic { background: rgba(0,255,135,.18); color: var(--neon, #00ff87); }
+.nav-btn:focus-visible { outline: 2px solid var(--neon, #00ff87); outline-offset: -4px; border-radius: 12px; }
+/* wider screens: a floating dock instead of a full-width bar */
+@media (min-width: 720px) {
+  .section-nav { left: 50%; right: auto; width: 520px; transform: translateX(-50%); bottom: 16px; border-radius: 20px; padding: 4px 8px; }
+}
+.seg-host { position: sticky; top: 0; z-index: 9; background: var(--page); margin: 0 -16px; padding: 0 16px; }
+/* two-way switch inside a section */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: color-mix(in oklab, var(--brand) 9%, var(--page)); border-radius: 13px; padding: 3px; margin: 12px 0 4px; }
+.seg button { border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 650; color: var(--ink-2); padding: 9px 6px; min-height: 40px; border-radius: 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(20,0,30,.18); }
+.ts-tiles { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg { background: rgba(255,255,255,.07); } :root:not([data-theme="light"]) .seg button[aria-pressed="true"] { background: var(--brand); color: #fff; box-shadow: inset 0 -2px 0 var(--neon); } }
+:root[data-theme="dark"] .seg { background: rgba(255,255,255,.07); }
+:root[data-theme="dark"] .seg button[aria-pressed="true"] { background: var(--brand); color: #fff; box-shadow: inset 0 -2px 0 var(--neon); }
+/* standings-first front page */
+.st-card { padding: 8px 0 10px !important; }
+.st-head + table { margin-top: 0; }
+.st-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 16px 2px; }
+.st-head h2 { margin: 0 !important; }
+.st-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--good); }
+table.standings.compact { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.standings.compact th { padding: 6px 4px; }
+table.standings.compact th:first-child, table.standings.compact td.rk { width: 34px; text-align: center; padding-left: 8px; }
+table.standings.compact th:nth-child(3), table.standings.compact td.gw { width: 48px; }
+table.standings.compact th:nth-child(4), table.standings.compact td.win { width: 54px; }
+table.standings.compact th:nth-child(5), table.standings.compact td.gap { width: 56px; padding-right: 16px; }
+table.standings.compact td { padding: 11px 4px; vertical-align: middle; }
+table.standings.compact td.l .who { align-items: center; min-width: 0; }
+table.standings.compact td.l .who > span:last-child { min-width: 0; overflow-wrap: anywhere; font-weight: 650; line-height: 1.25; }
+table.standings.compact td.l small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-2); margin: 1px 0 0; }
+table.standings.compact td.win { font-size: 16px; font-weight: 800; }
+table.standings.compact td.gap { color: var(--ink-2); font-size: 13px; }
+table.standings.compact tr.tap { cursor: pointer; }
+table.standings.compact tr.tap:hover td { background: var(--wash); }
+table.standings.compact tr.lead td.l small, table.standings.compact tr.lead td.gap { color: rgba(255,255,255,.75); }
+table.standings.compact tr.lead:hover td { background: var(--brand); }
+.st-foot { padding: 8px 16px 0; font-size: 12px; }
+.st-card + .tiles { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -878,6 +910,23 @@ function barList(rows, unit) {
 }
 
 /* ---------- page ---------- */
+// Small line icons (24px grid) for the section bar and header buttons.
+const ICONS = {
+  table: ["M7 4h10v5a5 5 0 0 1-10 0z", "M12 14v4", "M8 21h8", "M7 6H4.5a3 3 0 0 0 3 4", "M17 6h2.5a3 3 0 0 1-3 4"],
+  live: ["M8.5 8.5a5 5 0 0 0 0 7", "M15.5 8.5a5 5 0 0 1 0 7", "M5.6 5.6a9 9 0 0 0 0 12.8", "M18.4 5.6a9 9 0 0 1 0 12.8"],
+  squads: ["M9 3 4 6l1.8 4L8 9v12h8V9l2.2 1L20 6l-5-3a3 3 0 0 1-6 0z"],
+  fixtures: ["M4 6h16v15H4z", "M4 10.5h16", "M8.5 3v5", "M15.5 3v5"],
+  players: ["M15 15l5 5", "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z"],
+  theme: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"],
+};
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+function icon(name) {
+  const svg = mk(SVGNS, "svg", { viewBox: "0 0 24 24", width: 24, height: 24, "aria-hidden": "true", class: `ic ic-${name}` });
+  for (const d of ICONS[name]) svg.append(mk(SVGNS, "path", { d }));
+  if (name === "live") svg.append(mk(SVGNS, "circle", { cx: 12, cy: 12, r: 2.2, class: "fill" }));
+  if (name === "theme") svg.append(mk(SVGNS, "path", { d: "M12 3a9 9 0 0 0 0 18z", class: "fill" }));
+  return svg;
+}
 const genDate = new Date(meta.generated_at);
 const genText = isNaN(genDate) ? "" : genDate.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 const lastFin = meta.last_finished_gw;
@@ -888,7 +937,7 @@ app.append(h("header", { class: "top" },
     h("p", { class: "sub" }, meta.current_gw && !meta.current_gw_finished ? `GW${meta.current_gw} live`
       : lastFin ? `After GW${lastFin}` : "No gameweek finished yet", genText ? ` · updated ${genText}` : "")),
   h("div", { class: "hdr-actions" },
-    h("button", { class: "ghost", type: "button", onclick: toggleTheme }, "Light / dark"))));
+    h("button", { class: "ghost icon-btn", type: "button", onclick: toggleTheme, "aria-label": "Switch light/dark", title: "Light / dark" }, icon("theme")))));
 
 if (meta.demo) app.append(h("div", { class: "banner" }, h("strong", {}, "Demo data. "),
   "These numbers are invented so you can preview the dashboard. Run ", h("code", {}, "python3 update.py"), " to load your league."));
@@ -993,41 +1042,48 @@ function openPlayerHistory(pOrId) {
   modalCard.scrollTop = 0;
 }
 
-/* tabs */
-const TABS = [["overview", "Overview"], ["liveround", "Live round"], ["rounds", "Rounds"], ["players", "Team info"], ["transactions", "Transactions"], ["fixtures", "Fixtures"], ["allplayers", "All players"]];
+/* sections: a bottom bar with five sections (best practice for phones:
+   few top-level places, within thumb reach). Related pages share a section
+   and switch with a two-way control at the top. Every page keeps its own
+   #link (#rounds, #players, ...), so old links and bookmarks still work. */
+const GROUPS = [
+  { id: "table", label: "Table", parts: [["overview", "Standings"], ["rounds", "Rounds"]] },
+  { id: "live", label: "Live", parts: [["liveround", "Live round"]] },
+  { id: "squads", label: "Squads", parts: [["players", "Squads"], ["transactions", "Transactions"]] },
+  { id: "fixtures", label: "Fixtures", parts: [["fixtures", "Fixtures"]] },
+  { id: "players", label: "Players", parts: [["allplayers", "Players"]] },
+];
+const PAGES = GROUPS.flatMap(g => g.parts);
+const groupOf = Object.fromEntries(GROUPS.flatMap(g => g.parts.map(([pid]) => [pid, g])));
 const anchor = h("div");
-const tabbar = h("div", { class: "tabs", role: "tablist", "aria-label": "Dashboard sections" });
-const panels = {}, tabBtns = {};
-for (const [id, label] of TABS) {
-  tabBtns[id] = h("button", { class: "tab", type: "button", role: "tab", id: `tab-${id}`, "aria-controls": `panel-${id}`,
-    "aria-selected": "false", tabindex: "-1", onclick: () => select(id, true) }, label);
-  tabbar.append(tabBtns[id]);
-  panels[id] = h("section", { class: "panel", role: "tabpanel", id: `panel-${id}`, "aria-labelledby": `tab-${id}`, tabindex: "0", hidden: true });
-}
+const panels = Object.fromEntries(PAGES.map(([id, label]) =>
+  [id, h("section", { class: "panel", id: `panel-${id}`, "aria-label": label, hidden: true })]));
+const lastPart = {}, navBtns = {};
+const segHost = h("div", { class: "seg-host" });
+const sectionNav = h("nav", { class: "section-nav", "aria-label": "Sections" },
+  GROUPS.map(g => navBtns[g.id] = h("button", { type: "button", class: "nav-btn", "aria-current": "false",
+    onclick: () => {
+      // A section reopens where you left it; tapping the section you're
+      // already in goes back to its first page and the top (app convention).
+      const here = navBtns[g.id].getAttribute("aria-current") === "page";
+      select(here ? g.parts[0][0] : lastPart[g.id] || g.parts[0][0], true);
+      if (here) window.scrollTo({ top: 0, behavior: "smooth" });
+    } }, icon(g.id), h("span", {}, g.label))));
 function select(id, setHash, scroll = true) {
   if (!panels[id]) id = "overview";
-  const changed = panels[id].hidden; // true when switching to a different tab
-  for (const [k] of TABS) {
-    const on = k === id;
-    panels[k].hidden = !on;
-    tabBtns[k].setAttribute("aria-selected", on ? "true" : "false");
-    tabBtns[k].tabIndex = on ? 0 : -1;
-  }
+  const changed = panels[id].hidden; // true when switching to a different page
+  for (const [k] of PAGES) panels[k].hidden = k !== id;
+  const g = groupOf[id];
+  lastPart[g.id] = id;
+  for (const x of GROUPS) navBtns[x.id].setAttribute("aria-current", x === g ? "page" : "false");
+  segHost.replaceChildren(g.parts.length < 2 ? "" : h("div", { class: "seg", role: "group", "aria-label": g.label },
+    g.parts.map(([pid, lab]) => h("button", { type: "button", "aria-pressed": pid === id ? "true" : "false",
+      onclick: () => select(pid, true) }, lab))));
   if (setHash && location.hash !== "#" + id) location.hash = id;
   if (changed && scroll && window.scrollY > anchor.offsetTop) window.scrollTo({ top: anchor.offsetTop });
 }
-tabbar.addEventListener("keydown", ev => {
-  const ids = TABS.map(t => t[0]), cur = ids.findIndex(k => tabBtns[k].getAttribute("aria-selected") === "true");
-  let next = null;
-  if (ev.key === "ArrowRight") next = (cur + 1) % ids.length;
-  else if (ev.key === "ArrowLeft") next = (cur - 1 + ids.length) % ids.length;
-  else if (ev.key === "Home") next = 0;
-  else if (ev.key === "End") next = ids.length - 1;
-  if (next == null) return;
-  ev.preventDefault(); select(ids[next], true); tabBtns[ids[next]].focus();
-});
 window.addEventListener("hashchange", () => select(location.hash.slice(1), false));
-app.append(anchor, tabbar, ...TABS.map(t => panels[t[0]]));
+app.append(anchor, segHost, ...PAGES.map(([id]) => panels[id]), sectionNav);
 select(location.hash.slice(1) || "overview", false, false);
 let pg = panels.overview;
 
@@ -1038,51 +1094,54 @@ function tile(label, value, note, opts = {}) {
     h("p", { class: "value" + (opts.small ? " small" : "") }, value), note ? h("p", { class: "note" }, note) : null);
 }
 function names(list) { return list.map(nameOf).join(", "); }
+// Two highlights under the table (the leader is plain from the table;
+// transactions have their own page under Squads).
 const tiles = h("div", { class: "tiles" });
 if (gws.length) {
-  const leader = ranked[0], second = ranked[1];
-  const tied = ranked.filter(m => PM[m.entry_id].total === PM[leader.entry_id].total);
-  tiles.append(tile("Leader", tied.length > 1 ? names(tied) : nameOf(leader),
-    (tied.length > 1 ? `Level on ${fmt(PM[leader.entry_id].total)} pts` :
-      `${fmt(PM[leader.entry_id].total)} pts, ${fmt(PM[leader.entry_id].total - PM[second.entry_id].total)} ahead`)
-      + (D.live_round ? " (live)" : ""), { small: true }));
   const maxWins = Math.max(...M.map(m => PM[m.entry_id].wins));
   const winners = M.filter(m => PM[m.entry_id].wins === maxWins);
   tiles.append(tile("Most rounds won", `${maxWins}`, names(winners) + (maxWins ? ` (of ${gws.length})` : ""), { tab: "rounds" }));
   const R = D.records;
   tiles.append(tile("Highest round", `${R.highest_round.points}`, `${nameOf(byId[R.highest_round.entry_id])}, GW${R.highest_round.gw}`, { tab: "rounds" }));
-  tiles.append(tile("Lowest round", `${R.lowest_round.points}`, `${nameOf(byId[R.lowest_round.entry_id])}, GW${R.lowest_round.gw}`, { tab: "rounds" }));
 }
-const txMax = Math.max(...M.map(m => PM[m.entry_id].tx_accepted)), txMin = Math.min(...M.map(m => PM[m.entry_id].tx_accepted));
-if (txMax === 0) tiles.append(tile("Transactions", "0", "No accepted moves yet", { tab: "transactions" }));
-else {
-  tiles.append(tile("Most transactions", `${txMax}`, names(M.filter(m => PM[m.entry_id].tx_accepted === txMax)), { tab: "transactions" }));
-  tiles.append(tile("Fewest transactions", `${txMin}`, names(M.filter(m => PM[m.entry_id].tx_accepted === txMin)), { tab: "transactions" }));
-}
-pg.append(tiles);
 
-/* standings */
-pg.append(section("Standings"));
-if (D.live_round) pg.append(h("p", { class: "sub" },
-  `Pts and bench pts include live GW${D.live_round.gw}, with provisional bonus (top 3 BPS per match) until FPL confirms it.`));
+/* standings: the front page leads with the table, sized to fit a phone
+   (rank, team, this round, total, gap to the leader). Tap a row for the
+   rest of that team's season numbers. */
 {
-  const head = ["Team", "Pts", "Avg", "Rounds won", "Best", "Worst", "Moves", "Bench pts"];
-  const body = ranked.map(m => {
+  const lr = D.live_round, lastR = finishedRounds[finishedRounds.length - 1];
+  const gwLabel = lr ? `GW${lr.gw}` : lastR ? `GW${lastR.gw}` : "GW";
+  const gwPts = m => lr ? (PM[m.entry_id].live_points ?? lr.scores[m.entry_id]) : lastR ? lastR.scores[m.entry_id] : null;
+  const top = PM[ranked[0].entry_id].total;
+  const teamSheet = m => {
     const p = PM[m.entry_id];
-    return h("tr", { class: p.rank === 1 ? "lead" : null },
-      h("td", { "data-sort": nameOf(m) }, h("span", { class: "who" }, h("span", { class: "rk" }, p.rank), dot(m), h("span", {}, nameOf(m), h("small", {}, m.manager)))),
-      h("td", { class: "num win", "data-sort": p.total }, fmt(p.total),
-        p.live_points != null ? h("span", { class: "prov-note",
-          title: p.live_bonus ? `Includes ${p.live_bonus} provisional bonus point${p.live_bonus === 1 ? "" : "s"} from live BPS` : null },
-          `(+${p.live_points} live${p.live_bonus ? `, ${p.live_bonus} prov. bonus` : ""})`) : null),
-      h("td", { class: "num" }, p.average ?? "–"),
-      h("td", { class: "num" }, p.wins),
-      h("td", { class: "num" }, p.best ? `${p.best.points} (GW${p.best.gw})` : "–"),
-      h("td", { class: "num" }, p.worst ? `${p.worst.points} (GW${p.worst.gw})` : "–"),
-      h("td", { class: "num" }, p.tx_accepted), h("td", { class: "num" }, fmt(p.bench_points)));
+    const t = (label, v) => h("div", { class: "ph-tile" }, h("b", {}, v), h("span", {}, label));
+    modalCard.className = "modal-card"; modalCard.textContent = "";
+    modalCard.append(h("button", { type: "button", class: "ghost", style: "float:right", onclick: closeModal }, "Close"),
+      h("h3", { class: "mx-title" }, h("span", { class: "who" }, dot(m), nameOf(m))), h("p", { class: "sub" }, m.manager),
+      h("div", { class: "ph-tiles ts-tiles" }, t("Pts", fmt(p.total)), t("Avg", p.average ?? "–"), t("Rounds won", p.wins),
+        t("Best", p.best ? `${p.best.points}` : "–"), t("Worst", p.worst ? `${p.worst.points}` : "–"), t("Moves", p.tx_accepted), t("Bench", fmt(p.bench_points)), t("Place", ordinal(p.rank))),
+      h("p", { class: "sub" }, [p.best ? `Best GW${p.best.gw}` : "", p.worst ? `worst GW${p.worst.gw}` : ""].filter(Boolean).join(", ") + "."));
+    modalBackdrop.hidden = false;
+  };
+  const rows = ranked.map(m => {
+    const p = PM[m.entry_id], gap = top - p.total;
+    return h("tr", { class: (p.rank === 1 ? "lead " : "") + "tap", tabindex: "0", role: "button", "aria-label": `${nameOf(m)}: season details`,
+        onclick: () => teamSheet(m), onkeydown: ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); teamSheet(m); } } },
+      h("td", { class: "rk" }, p.rank),
+      h("td", { class: "l" }, h("span", { class: "who" }, dot(m), h("span", {}, nameOf(m), h("small", {}, m.manager)))),
+      h("td", { class: "num gw" }, gwPts(m) ?? "–"),
+      h("td", { class: "num win" }, fmt(p.total)),
+      h("td", { class: "num gap" }, gap ? `−${fmt(gap)}` : "–"));
   });
-  pg.append(h("div", { class: "card" }, h("div", { class: "tbl-wrap" }, h("table", { class: "standings" },
-    h("thead", {}, h("tr", {}, head.map((x, i) => h("th", { class: i ? "" : "l" }, x)))), h("tbody", {}, body)))));
+  pg.append(h("div", { class: "card st-card" },
+    lr ? h("div", { class: "st-head" }, h("span", { class: "st-live" }, h("i", { class: "live-dot" }), `GW${lr.gw} live`),
+      h("span", { class: "sub" }, "incl. provisional bonus")) : null,
+    h("table", { class: "standings compact" },
+      h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", { class: "l" }, "Team"), h("th", {}, gwLabel), h("th", {}, "Pts"), h("th", { title: "Points behind the leader" }, "Gap"))),
+      h("tbody", {}, rows)),
+    h("p", { class: "sub st-foot" }, "Tap a team for its season.")));
+  pg.append(tiles);
 }
 
 /* rounds */

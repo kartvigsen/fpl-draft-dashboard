@@ -32,8 +32,10 @@ class FrontendMarkupTest(unittest.TestCase):
         self.assertIn("live)`", HTML)
 
     def test_standings_explains_the_live_score_when_a_round_is_in_progress(self):
-        self.assertIn("if (D.live_round) pg.append(", HTML)
-        self.assertIn("`Pts and bench pts include live GW${D.live_round.gw}, with provisional bonus", HTML)
+        self.assertIn('h("span", { class: "st-live" }, h("i", { class: "live-dot" }), `GW${lr.gw} live`)', HTML)
+        self.assertIn('"incl. provisional bonus"', HTML)
+        # the round column shows live points (with provisional bonus) while live
+        self.assertIn("const gwPts = m => lr ? (PM[m.entry_id].live_points ?? lr.scores[m.entry_id])", HTML)
 
     def test_bench_views_label_the_live_round(self):
         # Points left on the bench, Biggest bench misses and Biggest
@@ -47,9 +49,6 @@ class FrontendMarkupTest(unittest.TestCase):
     def test_header_subtitle_reflects_live_not_excluded(self):
         self.assertIn("`GW${meta.current_gw} live`", HTML)
         self.assertNotIn("in progress (not counted)", HTML)
-
-    def test_leader_tile_flags_a_live_total(self):
-        self.assertIn('(D.live_round ? " (live)" : "")', HTML)
 
     def test_footer_rule_text_reflects_live_standings(self):
         self.assertIn("Standings and total points update live while a gameweek is in progress", HTML)
@@ -238,7 +237,7 @@ class HomeScreenInstallTest(unittest.TestCase):
     def test_all_players_name_opens_the_season_match_by_match(self):
         panel = HTML[HTML.index("pg = panels.allplayers;"):HTML.index("/* fixtures */")]
         self.assertIn("onclick: () => openPlayerHistory(p)", panel)
-        fn = HTML[HTML.index("function openPlayerHistory(pOrId)"):HTML.index("/* tabs */")]
+        fn = HTML[HTML.index("function openPlayerHistory(pOrId)"):HTML.index("/* sections:")]
         for col in ('"Match"', '"Result"', '"Min"', '"G"', '"A"', '"CS"', '"DC"', '"B"', '"Pts"'):
             self.assertIn(col, fn)
         self.assertIn("Didn't play", fn)
@@ -250,7 +249,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertNotIn('p.news) : null', fn)
 
     def test_keepers_get_saves_instead_of_defcon(self):
-        fn = HTML[HTML.index("function openPlayerHistory(pOrId)"):HTML.index("/* tabs */")]
+        fn = HTML[HTML.index("function openPlayerHistory(pOrId)"):HTML.index("/* sections:")]
         self.assertIn('const gk = p.pos === "GKP";', fn)
         self.assertIn('gk ? "Sv" : "DC"', fn)
         self.assertIn("blank(gk ? s.saves : s.defensive_contribution)", fn)
@@ -268,21 +267,21 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn('"Season match by match ›"', HTML)
 
     def test_history_opened_from_another_popup_can_go_back(self):
-        fn = HTML[HTML.index("function openPlayerHistory(pOrId)"):HTML.index("/* tabs */")]
+        fn = HTML[HTML.index("function openPlayerHistory(pOrId)"):HTML.index("/* sections:")]
         self.assertIn("const prev = modalBackdrop.hidden ? null : { nodes: [...modalCard.childNodes], cls: modalCard.className };", fn)
         self.assertIn('"‹ Back"', fn)
         self.assertIn("modalCard.replaceChildren(...prev.nodes)", fn)
 
     def test_bonus_box_is_shared_by_every_tab(self):
         self.assertEqual(HTML.count("const bonusBox = (n, extra"), 1)
-        self.assertLess(HTML.index("const bonusBox = (n, extra"), HTML.index("/* tabs */"))
+        self.assertLess(HTML.index("const bonusBox = (n, extra"), HTML.index("/* sections:"))
 
     def test_modal_is_shared_and_lives_outside_the_tab_panels(self):
         # A modal inside a hidden panel can't show, so it's appended to the
         # page itself and reused by the Live round and Fixtures tabs.
         self.assertIn("app.append(foot, modalBackdrop);", HTML)
         self.assertEqual(HTML.count('const modalBackdrop = h("div"'), 1)
-        self.assertLess(HTML.index('const modalBackdrop = h("div"'), HTML.index("const TABS ="))
+        self.assertLess(HTML.index('const modalBackdrop = h("div"'), HTML.index("const GROUPS ="))
 
     def test_live_round_tab_shows_a_pitch_with_captain_and_vice_captain_badges(self):
         self.assertIn('["liveround", "Live round"]', HTML)
@@ -555,13 +554,6 @@ class HomeScreenInstallTest(unittest.TestCase):
                      "D.justice", "D.streaks", "D.milestones"):
             self.assertNotIn(gone, HTML)
 
-    def test_tab_bar_only_scrolls_sideways(self):
-        # overflow-x: auto alone makes the other axis "auto" too, and a tab
-        # sticking 1px out below let the bar wobble up and down on phones.
-        self.assertIn("overflow-x: auto; overflow-y: hidden;", HTML)
-        self.assertIn("box-shadow: inset 0 -1px 0 var(--grid);", HTML)
-        self.assertNotIn("border-bottom: 2px solid transparent; margin-bottom: -1px;", HTML)
-
     def test_slim_layout_drops_headings_that_repeat_the_tab_name(self):
         for gone in ('section("Round by round")', 'section("Live round")', 'section("All players")', 'section("Fixtures")',
                      "updates a few times a day, not in real time"):
@@ -590,14 +582,6 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn("(showAll ? sorted : sorted.slice(0, LIM)).map(row)", panel)
         self.assertIn("more.textContent = showAll ? \"Show fewer\" : `Show all ${fmt(sorted.length)}`;", panel)
         self.assertIn('onchange: () => { showAll = false; render(); }', panel)  # filters collapse back to 20
-
-    def test_tab_order_matches_the_requested_layout(self):
-        tabs_line = re.search(r'const TABS = \[.*?\];', HTML).group(0)
-        order = [k for k in re.findall(r'\["(\w+)",', tabs_line)]
-        self.assertEqual(order, ["overview", "liveround", "rounds", "players", "transactions", "fixtures", "allplayers"])
-
-    def test_players_tab_is_labeled_team_info(self):
-        self.assertIn('["players", "Team info"]', HTML)
 
     def test_all_players_table_has_the_required_columns(self):
         for key in ("name", "club", "pos", "draft_pick", "owner", "total_points", "avg_points"):
@@ -644,7 +628,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn(".bonus-box.prov {", HTML)
         self.assertIn('prov ? "prov" : ""', HTML)
         self.assertIn("provisional, from live BPS", HTML)
-        self.assertIn("prov. bonus", HTML)  # standings live note
+        self.assertIn("incl. provisional bonus", HTML)  # standings live note
         self.assertIn("through_current_before_provisional_bonus", HTML)
 
     def test_bps_is_shown_in_live_tables_match_view_and_player_modal(self):
@@ -669,18 +653,6 @@ class HomeScreenInstallTest(unittest.TestCase):
 
     def test_records_table_has_a_header_so_it_can_be_sorted(self):
         self.assertIn('h("th", { class: "l" }, "Record")', HTML)
-
-    def test_tab_bar_does_not_rubber_band_when_swiped(self):
-        self.assertIn("overscroll-behavior-x: contain;", HTML)
-
-    def test_tab_bar_shows_an_edge_shadow_like_scrollable_tables(self):
-        # With eleven tabs the bar overflows on desktop too, not just
-        # mobile -- same scroll-shadow technique as .tbl-wrap so it's
-        # clear there's more to scroll to, not just a cut-off list.
-        tabs_css = HTML[HTML.index(".tabs {"):HTML.index(".tabs::-webkit-scrollbar")]
-        self.assertIn("no-repeat local", tabs_css)
-        self.assertIn("no-repeat scroll", tabs_css)
-        self.assertIn("var(--page);", tabs_css)  # opaque base, since the bar is sticky
 
     def test_feedback_is_removed(self):
         for needle in ("Feedback", "feedback", "openFeedbackIssue", "activeTabLabel"):
@@ -728,8 +700,8 @@ class MatchdayLookTest(unittest.TestCase):
             self.assertTrue((ROOT / "docs" / "fonts" / name).is_file(), name)
 
     def test_standings_have_style_hooks_for_the_leader_row(self):
-        self.assertIn('h("table", { class: "standings" }', HTML)
-        self.assertIn('class: p.rank === 1 ? "lead" : null', HTML)
+        self.assertIn('h("table", { class: "standings compact" }', HTML)
+        self.assertIn('class: (p.rank === 1 ? "lead " : "") + "tap"', HTML)
 
     def test_pitch_corner_boxes_stay_above_the_markings(self):
         self.assertIn(':root[data-skin] .pitch > .pitch-row { position: relative; z-index: 1; }', HTML)
@@ -755,3 +727,48 @@ class LiveFixtureLineTest(unittest.TestCase):
 
     def test_no_mock_up_switch_left(self):
         self.assertNotIn("OPP_STYLE", HTML)
+
+
+class SectionNavTest(unittest.TestCase):
+    """Five sections in a bottom bar instead of seven scrolling tabs, a
+    compact header, and a front page that leads with the standings."""
+
+    def test_five_sections_in_this_order_with_their_pages(self):
+        groups = HTML[HTML.index("const GROUPS = ["):HTML.index("];", HTML.index("const GROUPS = ["))]
+        self.assertEqual(re.findall(r'\{ id: "(\w+)"', groups), ["table", "live", "squads", "fixtures", "players"])
+        self.assertIn('parts: [["overview", "Standings"], ["rounds", "Rounds"]]', groups)
+        self.assertIn('parts: [["players", "Squads"], ["transactions", "Transactions"]]', groups)
+
+    def test_table_is_the_start_page_and_old_links_still_work(self):
+        self.assertIn('select(location.hash.slice(1) || "overview", false, false);', HTML)
+        self.assertIn('if (!panels[id]) id = "overview";', HTML)
+        self.assertIn('window.addEventListener("hashchange", () => select(location.hash.slice(1), false));', HTML)
+
+    def test_bar_is_fixed_to_the_bottom_with_safe_area_and_marks_the_current_section(self):
+        self.assertIn(".section-nav { position: fixed; left: 0; right: 0; bottom: 0;", HTML)
+        self.assertIn("env(safe-area-inset-bottom)", HTML)
+        self.assertIn('viewport-fit=cover', HTML)
+        self.assertIn('setAttribute("aria-current", x === g ? "page" : "false")', HTML)
+        self.assertIn(".nav-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 58px;", HTML)
+
+    def test_two_way_switch_for_sections_with_two_pages(self):
+        self.assertIn('h("div", { class: "seg", role: "group", "aria-label": g.label }', HTML)
+        self.assertIn('"aria-pressed": pid === id ? "true" : "false"', HTML)
+
+    def test_content_and_refresh_pill_clear_the_bar(self):
+        self.assertIn("padding: 20px 16px calc(96px + env(safe-area-inset-bottom));", HTML)
+        self.assertIn(".fresh-pill { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom));", HTML)
+
+    def test_header_has_a_compact_theme_icon_button(self):
+        self.assertIn('"aria-label": "Switch light/dark"', HTML)
+        self.assertIn('header.top .icon-btn { width: 44px; height: 44px;', HTML)
+
+    def test_standings_fit_a_phone_and_open_the_team_season(self):
+        self.assertIn('h("th", {}, "#"), h("th", { class: "l" }, "Team"), h("th", {}, gwLabel), h("th", {}, "Pts"), h("th", { title: "Points behind the leader" }, "Gap")', HTML)
+        self.assertIn("onclick: () => teamSheet(m)", HTML)
+        self.assertIn('t("Rounds won", p.wins)', HTML)
+        self.assertLess(HTML.index('class: "card st-card"'), HTML.index("pg.append(tiles);"))
+
+    def test_no_preview_switch_or_old_tab_bar_left(self):
+        for needle in ("data-nav", "MOCK-UP", "const TABS", "tabBtns", 'class: "tabs"'):
+            self.assertNotIn(needle, HTML)
