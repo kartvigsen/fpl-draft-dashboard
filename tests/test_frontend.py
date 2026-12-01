@@ -567,13 +567,16 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn('"▲ top score · ▼ lowest score"', HTML)
 
     def test_line_charts_draw_team_names_inside_and_tiles_are_compact_on_phones(self):
-        # Names sit in a strip inside each chart, above the lines; no separate legend.
-        self.assertIn("const rowsTop = cfg.names ? nameRows(cfg.series, W - m.l - m.r) : [];", HTML)
+        # Each line is labelled at its end with the team's short name; no legend.
+        self.assertIn("const endLabels = !!cfg.names;", HTML)
         self.assertEqual(HTML.count("names: true"), 3)  # both Overview charts + Points per round
         self.assertNotIn("legend(M)", HTML)
         self.assertNotIn("function legend(", HTML)
-        # Names are text-coloured with a coloured key beside them, never coloured text.
-        self.assertIn('fill: "var(--ink-2)", "font-size": NAME_PX, "font-weight": hl === s.m.entry_id ? 700 : 400 }, nameOf(s.m)', HTML)
+        self.assertNotIn("nameRows", HTML)
+        # Labels are nudged apart so they never overlap, with a thin leader to a moved one.
+        self.assertIn("for (let k = 1; k < ends.length; k++) ends[k].y = Math.max(ends[k].y, ends[k - 1].y + GAP);", HTML)
+        # Names are text-coloured (the dot at the line end carries the colour), never coloured text.
+        self.assertIn('fill: "var(--ink-2)", "font-size": 11, "font-weight": 750 }, mgrShort(s.m), sv("title", {}, nameOf(s.m))', HTML)
         self.assertIn(".tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }", HTML)
 
     def test_all_players_shows_the_top_20_first(self):
@@ -781,7 +784,7 @@ class ManagerPickerTest(unittest.TestCase):
     three lines on a phone."""
 
     def fn(self):
-        return HTML[HTML.index("function managerPicker("):HTML.index("const HSTATUS")]
+        return HTML[HTML.index("function managerPicker("):HTML.index("function managerPicker(") + 3000]
 
     def test_button_and_list(self):
         fn = self.fn()
@@ -867,3 +870,31 @@ class ChartsAndContrastTest(unittest.TestCase):
     def test_light_mode_muted_grey_passes_contrast(self):
         self.assertIn("--ink: #2a0a3a; --ink-2: #5d5270; --muted: #6e6584;", HTML)
         self.assertNotIn("OLD_CHARTS", HTML)
+
+
+class MissedFixturesTest(unittest.TestCase):
+    """Fixtures an injured or suspended player will miss, from the return
+    date in FPL's news, marked on Squad fixtures and Transfer suggestions."""
+
+    def test_shared_availability_rules(self):
+        self.assertIn("function fixtureAvail(p, f, i) {", HTML)
+        self.assertIn('if (p.back) return f.kickoff && f.kickoff.slice(0, 10) < p.back ? "out" : null;', HTML)
+        self.assertIn('if (["i", "s", "n"].includes(p.status)) return i === 0 ? "out" : "unknown";', HTML)
+        self.assertIn('if (p.status === "d" && p.chance != null && i === 0) return "doubt";', HTML)
+
+    def test_squad_fixtures_and_suggestions_both_mark_them(self):
+        self.assertIn('const av = fixtureAvail(p, f, i), why = av ? availNote(p, av) : "";', HTML)
+        self.assertIn('av === "out" ? "OUT" :', HTML)
+        self.assertIn('class: `sg-chip${av ? " av-" + av : ""}`', HTML)
+        self.assertIn("Array.from({ length: nCols }, (_, i) => chip(p.fx[i], p, i))", HTML)
+
+    def test_no_label_after_names_details_in_the_player_pop_up(self):
+        # Squad fixtures and Transfer suggestions only mark the fixtures; the
+        # reason, return date and FPL news live in the player pop-up.
+        self.assertNotIn("statusFlag", HTML)
+        self.assertNotIn("p.news ? ` · ${p.news}` : null", HTML)
+        self.assertIn("function availabilityBox(p) {", HTML)
+        self.assertIn('h("p", { class: "sub ph-meta" }, `${p.club} · ${p.pos} · `, owner),\n    availabilityBox(p),', HTML)
+        self.assertIn('p.back ? `${AV_STATUS[p.status] || "Out"} · back ${backText(p)}`', HTML)
+        self.assertIn('`${AV_STATUS[p.status]} · return date unknown`', HTML)
+        self.assertNotIn("OUT_STYLE", HTML)

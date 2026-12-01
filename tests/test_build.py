@@ -1414,3 +1414,34 @@ class PitchMatchStateTest(unittest.TestCase):
         self.assertEqual((players[2]["minutes"], players[2]["starts"]), (20, 0))   # came on from the bench
         self.assertEqual(players[5]["starts"], 1)
         self.assertEqual(players[4]["starts"], 0)                                  # missing -> 0
+
+
+class ReturnDateTest(unittest.TestCase):
+    """The date an injured or suspended player is available again, read
+    from FPL's news text (which has no year)."""
+
+    def test_expected_back_and_suspended_until(self):
+        self.assertEqual(build_stats.return_date("Thigh injury - Expected back 20 Dec", "2026-10-21T20:30:09Z"), "2026-12-20")
+        self.assertEqual(build_stats.return_date("Suspended until 5 Dec", "2026-11-29T16:30:05Z"), "2026-12-05")
+
+    def test_year_rolls_over(self):
+        self.assertEqual(build_stats.return_date("Hamstring injury - Expected back 1 Feb", "2026-12-01T10:00:00Z"), "2027-02-01")
+
+    def test_news_added_just_after_the_date_stays_this_year(self):
+        self.assertEqual(build_stats.return_date("Suspended until 5 Dec", "2026-12-06T09:00:00Z"), "2026-12-05")
+
+    def test_no_date(self):
+        for news in ("Calf injury - Unknown return date", "Illness - 75% chance of playing", "Has joined Juventus on loan", "", None):
+            self.assertIsNone(build_stats.return_date(news, "2026-12-01T10:00:00Z"))
+
+    def test_bad_day_or_month(self):
+        self.assertIsNone(build_stats.return_date("Expected back 31 Foo", "2026-12-01T10:00:00Z"))
+        self.assertIsNone(build_stats.return_date("Expected back 31 Feb", "2026-12-01T10:00:00Z"))
+
+
+class ReturnDateInDataTest(unittest.TestCase):
+    def test_all_players_and_suggestions_carry_back(self):
+        src = (Path(build_stats.__file__)).read_text(encoding="utf-8")
+        self.assertIn('"back": return_date(p.get("news"), p.get("news_added")),', src)
+        self.assertEqual(src.count('"back": return_date('), 2)
+        self.assertIn('"kickoff": f.get("kickoff_time"),', src)
