@@ -127,8 +127,8 @@ class HomeScreenInstallTest(unittest.TestCase):
     def test_team_info_tab_switches_between_teams_instead_of_a_grid_of_cards(self):
         self.assertNotIn("grid-2col", HTML)
         section = HTML[HTML.index('pg.append(section("Scorers by team"))'):HTML.index("const benchRows")]
-        self.assertIn('class: "teamtab"', section)
-        self.assertIn("activeEntryId = m.entry_id; paintTeam()", section)
+        self.assertIn("const scPicker = managerPicker({ active: activeEntryId, onPick: id => { activeEntryId = id; paintTeam(); } });", section)
+        self.assertIn("pg.append(scPicker, teamHost);", section)
 
     def test_biggest_bench_misses_and_single_player_rounds_are_one_row_tables(self):
         # These used to be <ul class="plist"> lists that wrapped onto two
@@ -410,7 +410,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         block = HTML[start:HTML.index("const rows = ranked.map", start)]
         self.assertIn("const TS = D.transfer_suggestions;", block)
         self.assertIn('card("Transfer suggestions"', block)
-        self.assertIn("sgActive = m.entry_id; paintSuggestions();", block)
+        self.assertIn("const sgPicker = managerPicker({ active: sgActive, onPick: id => { sgActive = id; paintSuggestions(); } });", block)
         self.assertIn('kind === "in" ? "IN" : "OUT"', block)
         self.assertIn("fdrColor(f.difficulty)", block)
         self.assertIn('href: "https://draft.premierleague.com/", target: "_blank", rel: "noopener"', block)
@@ -480,8 +480,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn("@media (max-width: 380px) { .mx-team { font-size: 12.5px; }", HTML)
 
     def test_live_round_tab_has_a_team_switcher(self):
-        self.assertIn('class: "teamtab"', HTML)
-        self.assertIn("activeEntryId = m.entry_id", HTML)
+        self.assertIn("const picker = managerPicker({ active: activeEntryId, score: liveScore, onPick: id => { activeEntryId = id; paintPitch(); } });", HTML)
 
     def test_live_round_tab_table_is_sortable_and_filterable_by_club_and_position(self):
         self.assertIn('makeSortHeader(COLS, "points", -1)', HTML)
@@ -775,26 +774,37 @@ class SectionNavTest(unittest.TestCase):
             self.assertNotIn(needle, HTML)
 
 
-class LiveManagerPickerTest(unittest.TestCase):
-    """Live round: one full-width button with the chosen manager and live
-    score; tapping it lists all four with live scores (was three rows of
-    name buttons)."""
+class ManagerPickerTest(unittest.TestCase):
+    """Every "pick a manager" view uses one shared picker: a full-width
+    button with the chosen manager (plus the live score on Live); tapping
+    it lists all four. Replaces rows of name buttons that wrapped onto
+    three lines on a phone."""
 
-    def test_button_shows_the_chosen_manager_and_live_score(self):
-        self.assertIn('const pkBtn = h("button", { type: "button", class: "pk-btn", "aria-haspopup": "listbox", "aria-expanded": "false",', HTML)
-        self.assertIn('h("b", { class: "sb-score", title: "Live score" }, liveScore(am))', HTML)
-        self.assertIn("const liveScore = m => (teamsById[m.entry_id] || {}).score ?? 0;", HTML)
+    def fn(self):
+        return HTML[HTML.index("function managerPicker("):HTML.index("const HSTATUS")]
 
-    def test_list_has_every_manager_with_their_score(self):
-        self.assertIn('const pkList = h("div", { class: "pk-list", role: "listbox", "aria-label": "Choose a manager", hidden: true }, tabs);', HTML)
-        self.assertIn('dot(m), h("span", { class: "sb-name" }, nameOf(m)), h("b", { class: "sb-score" }, liveScore(m))', HTML)
+    def test_button_and_list(self):
+        fn = self.fn()
+        self.assertIn('const btn = h("button", { type: "button", class: "pk-btn", "aria-haspopup": "listbox", "aria-expanded": "false",', fn)
+        self.assertIn('const list = h("div", { class: "pk-list", role: "listbox", "aria-label": label, hidden: true }, opts);', fn)
+        self.assertIn('score ? h("b", { class: "sb-score", title: "Live score" }, score(m)) : h("span")', fn)
 
     def test_closes_on_choice_outside_tap_and_escape(self):
-        self.assertIn("onclick: () => { activeEntryId = m.entry_id; paintPitch(); closePicker(true); } }", HTML)
-        self.assertIn('document.addEventListener("click", ev => { if (!picker.contains(ev.target)) closePicker(false); });', HTML)
-        self.assertIn('if (ev.key === "Escape") { closePicker(true); return; }', HTML)
+        fn = self.fn()
+        self.assertIn("onclick: () => { cur = m.entry_id; sync(); close(true); onPick(cur); } }", fn)
+        self.assertIn('document.addEventListener("click", ev => { if (!el.contains(ev.target)) close(false); });', fn)
+        self.assertIn('if (ev.key === "Escape") { close(true); return; }', fn)
 
-    def test_tap_target_and_no_mock_up_left(self):
-        self.assertIn(".pk-btn { width: 100%; min-height: 48px;", HTML)
-        for needle in ("PICKER", "picker-a", "picker-b"):
+    def test_used_everywhere_a_manager_is_picked(self):
+        self.assertEqual(HTML.count("managerPicker({"), 5)  # definition + 4 uses
+        self.assertIn("const liveScore = m => (teamsById[m.entry_id] || {}).score ?? 0;", HTML)
+        self.assertIn("const sqPicker = managerPicker({ active: teamId,", HTML)
+        self.assertIn('localStorage.setItem("squad-fixtures-team", String(teamId))', HTML)  # still remembered
+        # tapping a team row in the "Easy fixtures" table keeps the picker in step
+        self.assertIn("el.setActive = id => { cur = id; sync(); };", HTML)
+        self.assertIn("teamId = m.entry_id; sqPicker.setActive(teamId);", HTML)
+
+    def test_no_old_button_rows_left(self):
+        for needle in ('class: "teamtabs"', 'class: "teamtab", "aria-selected"', "tabBtnByEntry", "sgTabs", "PICKER"):
             self.assertNotIn(needle, HTML)
+        self.assertIn(".pk-btn { width: 100%; min-height: 48px;", HTML)
