@@ -540,6 +540,9 @@ a.tile:hover { background: var(--wash); }
 :root[data-skin] .player-chip .nm { background: #37003c; color: #fff; padding: 4px 4px 3px; border-radius: 9px 9px 0 0; font-weight: 700; }
 :root[data-skin] .player-chip .cl { margin-top: 3px; }
 :root[data-skin] .player-chip .pt { font-weight: 850; }
+/* fixture line on pitch cards: "BRE v ARS", his own club in bold */
+.player-chip .fx { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+.player-chip .fx b { font-weight: 800; color: #1a0526; }
 :root[data-skin] .player-chip.subbed .nm { box-shadow: inset 0 -3px 0 #e8b100; }
 :root[data-skin] .player-chip.dnp .nm { box-shadow: inset 0 -3px 0 #d43c3c; }
 :root[data-skin] .player-chip.subbed, :root[data-skin] .player-chip.dnp { box-shadow: 0 4px 10px -2px rgba(0,0,0,.35); }
@@ -1632,6 +1635,18 @@ pg = panels.liveround;
       return h("span", { class: `live-badge${p.is_captain || p.is_vice_captain ? " beside-cap" : ""}`,
         title: `Match live${clk ? ", " + clk : ""}` }, h("i", { class: "live-dot" }), "LIVE");
     };
+    // This round's fixture(s) for a player's club, written the football
+    // way -- home team first -- with his own club in bold: "BRE v **ARS**"
+    // is an away game. A double gameweek lists both; a blank one (no
+    // match) just shows the club.
+    const fixturesOf = p => (CR.matches || []).filter(m => m.home.short === p.team || m.away.short === p.team);
+    const clubLine = p => {
+      const ms = fixturesOf(p);
+      if (!ms.length) return p.team;
+      return h("span", { class: "fx", title: ms.map(m => `${m.home.name || m.home.short} v ${m.away.name || m.away.short}`).join(", ") },
+        ...ms.flatMap((m, i) => [i ? ", " : "",
+          ...(m.home.short === p.team ? [h("b", {}, p.team), " v ", m.away.short] : [m.home.short, " v ", h("b", {}, p.team)])]));
+    };
     const chip = p => {
       const st = chipState(p);
       return h("button", { type: "button", class: `player-chip ${st}${p.minutes > 0 ? " played" : ""}${p.match === "live" ? " is-live" : ""}`,
@@ -1639,7 +1654,7 @@ pg = panels.liveround;
         p.is_captain ? h("span", { class: "badge c", title: "Captain" }, "C") :
           p.is_vice_captain ? h("span", { class: "badge vc", title: "Vice-captain" }, "V") : null,
         bonusBox(p.bonus, "corner", p.bonus_provisional), liveMark(p),
-        h("div", { class: "nm" }, p.name), h("div", { class: "cl" }, p.team),
+        h("div", { class: "nm" }, p.name), h("div", { class: "cl" }, clubLine(p)),
         h("div", { class: "pt" }, fmt(p.points)),
         h("div", { class: "st" }, st === "subbed" ? subLine(p) : statLine(p)));
     };

@@ -734,3 +734,24 @@ class MatchdayLookTest(unittest.TestCase):
     def test_pitch_corner_boxes_stay_above_the_markings(self):
         self.assertIn(':root[data-skin] .pitch > .pitch-row { position: relative; z-index: 1; }', HTML)
         self.assertIn(':root[data-skin] .pitch > .pitch-box { z-index: 2; }', HTML)
+
+
+class LiveFixtureLineTest(unittest.TestCase):
+    """Pitch cards show this round's fixture, home team first, with the
+    player's own club in bold, so home/away is clear without extra text."""
+
+    def test_fixture_line_replaces_the_bare_club(self):
+        self.assertIn('h("div", { class: "cl" }, clubLine(p))', HTML)
+        self.assertIn("const fixturesOf = p => (CR.matches || []).filter(m => m.home.short === p.team || m.away.short === p.team);", HTML)
+
+    def test_home_team_first_and_own_club_bold(self):
+        self.assertIn('(m.home.short === p.team ? [h("b", {}, p.team), " v ", m.away.short] : [m.home.short, " v ", h("b", {}, p.team)])', HTML)
+
+    def test_blank_gameweek_falls_back_to_the_club(self):
+        self.assertIn("if (!ms.length) return p.team;", HTML)
+
+    def test_fixture_line_stays_on_one_line(self):
+        self.assertIn(".player-chip .fx { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;", HTML)
+
+    def test_no_mock_up_switch_left(self):
+        self.assertNotIn("OPP_STYLE", HTML)
