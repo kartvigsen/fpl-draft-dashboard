@@ -373,6 +373,9 @@ def build(raw=RAW, now=None):
     # "owner" in element_status is a manager's entry_id (the same id used
     # everywhere else in this file), or None for a free agent.
     owner_by_element = {s["element"]: s.get("owner") for s in status_list if s.get("owner") is not None}
+    # Unowned players dropped since the last deadline sit on waivers ("w")
+    # until waivers are processed; the rest are free agents ("a").
+    on_waivers = {s["element"] for s in status_list if s.get("status") == "w" and s.get("owner") is None}
     # Draft choices are numbered per round ("pick": 1..N within the round,
     # resetting each round) and overall ("index": 1, 2, 3... for the whole
     # draft) -- "index" is the draft rank shown in the UI (e.g. "Pick 23").
@@ -419,6 +422,7 @@ def build(raw=RAW, now=None):
             "news": p.get("news") or "",
             "chance": p.get("chance_of_playing_next_round"),
             "back": return_date(p.get("news"), p.get("news_added")),
+            "waivers": pid_ in on_waivers,
         })
     all_players.sort(key=lambda r: r["name"])
 
