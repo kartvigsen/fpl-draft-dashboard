@@ -573,7 +573,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertNotIn("legend(M)", HTML)
         self.assertNotIn("function legend(", HTML)
         # Names are text-coloured with a coloured key beside them, never coloured text.
-        self.assertIn('fill: "var(--ink-2)", "font-size": NAME_PX }, nameOf(s.m)', HTML)
+        self.assertIn('fill: "var(--ink-2)", "font-size": NAME_PX, "font-weight": hl === s.m.entry_id ? 700 : 400 }, nameOf(s.m)', HTML)
         self.assertIn(".tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }", HTML)
 
     def test_all_players_shows_the_top_20_first(self):
@@ -842,3 +842,28 @@ class ReadabilityOnPhonesTest(unittest.TestCase):
     def test_owned_players_are_green_in_the_live_table(self):
         self.assertIn('return h("tr", { class: p.owner_entry_id != null ? "owned" : null },', HTML)
         self.assertIn("tr.owned td { background: color-mix(in oklab, var(--good) 14%, transparent); }", HTML)
+
+
+class ChartsAndContrastTest(unittest.TestCase):
+    """Overview's Total points chart is now Gap to the leader; any line
+    chart picks out one team when its name is tapped; the light-mode grey
+    for small labels passes the 4.5:1 contrast minimum."""
+
+    def test_gap_to_the_leader_replaces_total_points(self):
+        self.assertIn('card("Gap to the leader", null, cumHost,', HTML)
+        self.assertIn("const topAt = i => Math.max(...M.map(m => cumByEntry[m.entry_id][i]));", HTML)
+        self.assertIn("lineChart(cumHost, { xs: trendGws, gap: true,", HTML)
+        self.assertIn('const fmtV = v => cfg.rank ? "#" + v : cfg.gap ? (v ? `−${fmt(v)}` : "Leader") : fmt(v);', HTML)
+        # exact totals are still one tap away
+        self.assertIn("...M.map(m => cumByEntry[m.entry_id][i])", HTML)
+
+    def test_tap_a_team_name_to_pick_out_its_line(self):
+        self.assertIn('const hl = host._hl ?? null, faded = s => hl != null && s.m.entry_id !== hl;', HTML)
+        self.assertIn('const toggle = () => { host._hl = hl === s.m.entry_id ? null : s.m.entry_id; render(); };', HTML)
+        self.assertIn('"aria-pressed": String(hl === s.m.entry_id)', HTML)
+        # the tooltip overlay no longer covers the names
+        self.assertIn('const overlay = sv("rect", { x: m.l, y: m.t - 6, width: iw, height: H - m.t + 6, fill: "transparent" });', HTML)
+
+    def test_light_mode_muted_grey_passes_contrast(self):
+        self.assertIn("--ink: #2a0a3a; --ink-2: #5d5270; --muted: #6e6584;", HTML)
+        self.assertNotIn("OLD_CHARTS", HTML)
