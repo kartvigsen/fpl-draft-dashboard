@@ -1727,7 +1727,7 @@ pg = panels.liveround;
     const chipLegend = () => h("ul", { class: "chip-legend", "aria-label": "Player colours" },
       [["started", "Started"], ["subbed", "Came on as sub"], ["dnp", "Didn't play"], ["pending", "Yet to play"]]
         .map(([k, label]) => h("li", {}, h("span", { class: `chip-key ${k}` }), label)),
-      h("li", {}, h("span", { class: "live-pill" }, h("i", { class: "live-dot" }), "58'"), "Match on now, with the clock"));
+      h("li", {}, h("span", { class: "live-pill" }, h("i", { class: "live-dot" })), "Live"));
 
     const teamsById = Object.fromEntries(CR.teams.map(t => [t.entry_id, t]));
     let activeEntryId = ranked[0].entry_id;

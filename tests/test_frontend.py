@@ -375,7 +375,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn('h("i", { class: "live-dot" }), clk || "LIVE")', HTML)
         self.assertIn('const rest = st === "subbed" ? subLine(p) : statLine({ ...p, minutes: 0 });', HTML)
         self.assertIn(".live-pill { display: inline-flex;", HTML)
-        self.assertIn('"Match on now, with the clock"', HTML)
+        self.assertIn('h("li", {}, h("span", { class: "live-pill" }, h("i", { class: "live-dot" })), "Live")', HTML)
         # Only the chosen style ships: no corner badge, mock-up switch or variants.
         for needle in ("LIVE_STYLE", "live-band", "live-badge", "liveMark", "data-live"):
             self.assertNotIn(needle, HTML)
