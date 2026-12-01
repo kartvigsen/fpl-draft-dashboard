@@ -587,6 +587,21 @@ table.standings.compact tr.lead:hover td { background: var(--brand); }
 .st-foot { padding: 8px 16px 0; font-size: 12px; }
 .st-card + .tiles { margin-top: 0; }
 
+
+/* Live round: manager picker (one button, tap for the list) */
+.pk { position: relative; margin: 4px 0 14px; }
+.pk-btn { width: 100%; min-height: 48px; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; column-gap: 8px;
+  padding: 0 14px; border-radius: 14px; border: 0; background: var(--brand); color: #fff; font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.pk-btn .sb-name, .pk-list .sb-name { min-width: 0; overflow-wrap: anywhere; }
+.pk-btn[aria-expanded="true"] .pk-caret { transform: rotate(180deg); }
+.pk-btn .sb-score { color: var(--neon); font-size: 18px; font-weight: 800; }
+.pk-caret { opacity: .8; font-size: 13px; transition: transform .15s; }
+.pk-list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; background: var(--surface); border-radius: 14px; padding: 6px;
+  box-shadow: 0 18px 40px -12px rgba(20,0,30,.5); display: grid; gap: 4px; }
+.pk-list .sb-tab { width: 100%; border-radius: 10px; min-height: 46px; display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; text-align: left; font-size: 14px; }
+.pk-list .sb-score { font-size: 16px; font-weight: 800; }
+.pk-list .sb-tab[aria-selected="true"] .sb-score { color: var(--neon); }
 </style>
 </head>
 <body>
@@ -1732,12 +1747,42 @@ pg = panels.liveround;
     const teamsById = Object.fromEntries(CR.teams.map(t => [t.entry_id, t]));
     let activeEntryId = ranked[0].entry_id;
     const pitchHost = h("div", {});
-    const tabs = ranked.map(m => h("button", { type: "button", class: "teamtab", "aria-selected": "false",
-      onclick: () => { activeEntryId = m.entry_id; paintPitch(); } }, dot(m), nameOf(m)));
+    // Manager picker: one full-width button showing the chosen team and its
+    // live score; tap it for a list of all four (full names, live scores).
+    const liveScore = m => (teamsById[m.entry_id] || {}).score ?? 0;
+    const tabs = ranked.map(m => h("button", { type: "button", class: "teamtab sb-tab", role: "option", "aria-selected": "false",
+      onclick: () => { activeEntryId = m.entry_id; paintPitch(); closePicker(true); } },
+      dot(m), h("span", { class: "sb-name" }, nameOf(m)), h("b", { class: "sb-score" }, liveScore(m))));
+    const pkList = h("div", { class: "pk-list", role: "listbox", "aria-label": "Choose a manager", hidden: true }, tabs);
+    const pkBtn = h("button", { type: "button", class: "pk-btn", "aria-haspopup": "listbox", "aria-expanded": "false",
+      onclick: () => (pkList.hidden ? openPicker() : closePicker(false)) });
+    const picker = h("div", { class: "pk" }, pkBtn, pkList);
+    function openPicker() {
+      pkList.hidden = false; pkBtn.setAttribute("aria-expanded", "true");
+      (tabs.find(t => t.getAttribute("aria-selected") === "true") || tabs[0]).focus();
+    }
+    function closePicker(focusBtn) {
+      if (pkList.hidden) return;
+      pkList.hidden = true; pkBtn.setAttribute("aria-expanded", "false");
+      if (focusBtn) pkBtn.focus();
+    }
+    // Close on a tap outside or Escape; arrow keys move through the list.
+    document.addEventListener("click", ev => { if (!picker.contains(ev.target)) closePicker(false); });
+    picker.addEventListener("keydown", ev => {
+      if (ev.key === "Escape") { closePicker(true); return; }
+      if (pkList.hidden || (ev.key !== "ArrowDown" && ev.key !== "ArrowUp")) return;
+      ev.preventDefault();
+      const i = tabs.indexOf(document.activeElement), n = tabs.length;
+      tabs[((i < 0 ? 0 : i) + (ev.key === "ArrowDown" ? 1 : n - 1)) % n].focus();
+    });
     const tabBtnByEntry = Object.fromEntries(ranked.map((m, i) => [m.entry_id, tabs[i]]));
 
     function paintPitch() {
       for (const m of ranked) tabBtnByEntry[m.entry_id].setAttribute("aria-selected", m.entry_id === activeEntryId ? "true" : "false");
+      const am = byId[activeEntryId];
+      pkBtn.replaceChildren(dot(am), h("span", { class: "sb-name" }, nameOf(am)), h("b", { class: "sb-score", title: "Live score" }, liveScore(am)),
+        h("span", { class: "pk-caret", "aria-hidden": "true" }, "▾"));
+      pkBtn.setAttribute("aria-label", `${nameOf(am)}, ${liveScore(am)} points. Choose another manager`);
       const t = teamsById[activeEntryId];
       pitchHost.textContent = "";
       if (!t || (!t.xi.length && !t.bench.length)) {
@@ -1758,8 +1803,7 @@ pg = panels.liveround;
       pitchHost.append(chipLegend());
     }
     paintPitch();
-    pg.append(card("Team lineups", null,
-      h("div", { class: "teamtabs", role: "tablist" }, tabs), pitchHost));
+    pg.append(card("Team lineups", null, picker, pitchHost));
 
     /* matches (livescore) */
     const MX = CR.matches || [];
