@@ -189,6 +189,12 @@ The page uses a "Matchday" look inspired by the official FPL app's colours: a gr
 
 FPL's news often gives a return date ("Hamstring injury - Expected back 20 Dec", "Suspended until 5 Dec"). The dashboard reads it (the year is worked out from when the news was posted, so a December note saying "1 Feb" means next February) and marks the fixtures a player will miss on **Squad fixtures** and **Transfer suggestions**: the square turns grey with stripes, the opponent is crossed out and a red "OUT" (or ✕) replaces H/A. FPL's date is the first day he can play again, so a match on that day isn't marked. With no date ("Unknown return date") his next fixture is marked out and the later ones get a "?"; a doubtful player's next fixture gets an amber outline. Tap the player's name for the details: his pop-up opens with a box giving the reason and return date ("Injured · back 20 Dec", "Injured · return date unknown" or "75% chance of playing"), FPL's news, and his next five fixtures with the missed ones marked. Hover or long-press a square for the news too.
 
+## Finished matches and who can be signed
+
+In the Live round's **Matches** list, a finished match has a purple "FT" badge and a purple score box, with the winner in bold and the loser in grey, so the three states read at a glance: grey dash for upcoming, green for live, purple for done.
+
+In **All players**, a player nobody owns gets a tag after his name: green **Free** for a free agent you can pick up straight away, amber **Waivers** for one dropped since the last deadline, who can only be claimed through waivers until they're processed (from FPL Draft's own player status). On a computer the Owner column says "Free agent" or "On waivers".
+
 ## Charts
 
 On the Table page, **Gap to the leader** shows how many points each team was behind first place after every round (the leader sits on the 0 line at the top), which shows the race far more clearly than four nearly parallel running totals; the exact totals are under "View as table". **Position in the league** shows each team's place after every round. Each line is labelled where it ends with the team's short name (LOS, FCB, SZO, KAR; hover for the full name), spaced apart with a thin connecting line when lines finish close together, so there's no legend to match colours against. Tap a team's short name to pick out its line (the others fade, and the other teams' record labels hide); tap it again to show all.

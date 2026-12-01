@@ -685,6 +685,21 @@ tr.owned td:first-child { box-shadow: inset 3px 0 0 var(--good); }
 .sqx.av-out small, .sg-chip.av-out { color: var(--bad) !important; opacity: 1; font-weight: 800; }
 .sqx.av-doubt, .sg-chip.av-doubt { box-shadow: inset 0 0 0 2.5px #e8b100; }
 .sg-chip.av-unknown { box-shadow: inset 0 0 0 2px var(--ink-2); }
+
+/* finished matches: purple FT badge and score (grey dash = upcoming, green
+   = live, purple = done); the winner bold, the loser grey */
+:root { --done: var(--brand, #37003c); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --done: #5b2a86; } }
+:root[data-theme="dark"] { --done: #5b2a86; }
+.mx-status.ft { background: var(--done); color: #fff; border-radius: 6px; padding: 2px 6px; justify-self: start; letter-spacing: .03em; }
+.mx-row.ft .mx-score { background: var(--done); color: #fff; }
+.mx-row.ft .mx-team.win { font-weight: 800; }
+.mx-row.ft .mx-team.lose { font-weight: 500; color: var(--ink-2); }
+/* All players: who can be signed */
+.tag-waiver { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 650;
+  background: color-mix(in oklab, #e8b100 22%, var(--surface)); color: var(--flag-warn, #7a5200); }
+.tag-waiver.sm { padding: 0 6px; font-size: 11px; line-height: 16px; }
+.avail-tag { margin-left: 8px; vertical-align: 2px; }
 </style>
 </head>
 <body>
@@ -2004,7 +2019,9 @@ pg = panels.liveround;
         return [min, tick];
       };
       setInterval(() => liveClocks.forEach(p => p()), 20000);
-      const statusEl = m => m.status === "ft" ? h("span", { class: "mx-status" }, "FT")
+      // Finished matches: purple FT badge and score, winner bold, loser grey.
+      const side = (m, s) => m.status !== "ft" || m.home.score === m.away.score ? "" : (s === "h") === (m.home.score > m.away.score) ? " win" : " lose";
+      const statusEl = m => m.status === "ft" ? h("span", { class: "mx-status ft" }, "FT")
         : m.status === "live" ? h("span", { class: "mx-status live", title: "Live" }, clockEl(m))
         : h("span", { class: "mx-status" }, m.kickoff ? timeOf(m.kickoff) : "TBC");
       // A side's goals include the other side's own goals, marked (OG).
@@ -2060,9 +2077,9 @@ pg = panels.liveround;
         rows.push(h("button", { type: "button", class: `mx-row ${m.status}`, onclick: () => openMatch(m),
             "aria-label": `${m.home.name} ${m.home.score ?? ""} ${m.away.name} ${m.away.score ?? ""}, ${m.status === "upcoming" ? "not started" : "show player stats"}` },
           statusEl(m),
-          h("span", { class: "mx-team h" }, m.home.name),
+          h("span", { class: "mx-team h" + side(m, "h") }, m.home.name),
           h("span", { class: "mx-score" }, m.status === "upcoming" ? "–" : `${m.home.score ?? 0} – ${m.away.score ?? 0}`),
-          h("span", { class: "mx-team a" }, m.away.name),
+          h("span", { class: "mx-team a" + side(m, "a") }, m.away.name),
           hs || as ? h("span", { class: "mx-scorers h" }, hs) : null,
           hs || as ? h("span", { class: "mx-scorers a" }, as) : null));
       }
@@ -2167,7 +2184,13 @@ pg = panels.allplayers;
   const positions = ["GKP", "DEF", "MID", "FWD"];
   let showEveryone = true;
 
-  const ownerOf = p => p.owner_entry_id == null ? "Free agent" : nameOf(byId[p.owner_entry_id]);
+  const ownerOf = p => p.owner_entry_id == null ? (p.waivers ? "On waivers" : "Free agent") : nameOf(byId[p.owner_entry_id]);
+  // Who can be signed: a green "Free" tag after the name for a free agent,
+  // amber "Waivers" for one dropped since the deadline (claimable only
+  // through waivers until they're processed).
+  const availTag = p => p.owner_entry_id != null ? null : p.waivers
+    ? h("span", { class: "tag-waiver sm avail-tag", title: "On waivers: claim through waivers before the next deadline" }, "Waivers")
+    : h("span", { class: "tag-free sm avail-tag", title: "Free agent: can be picked up straight away" }, "Free");
   const COLS = [
     { key: "name", label: "Player", num: false, get: p => p.name },
     { key: "club", label: "Club", num: false, get: p => p.club, phone: false },
@@ -2205,10 +2228,11 @@ pg = panels.allplayers;
     return h("tr", {},
       h("td", { class: "l" }, h("button", { type: "button", class: "club-btn", onclick: () => openPlayerHistory(p),
         "aria-label": `${p.name}: show season match by match` }, p.name, h("span", { class: "chev", "aria-hidden": "true" }, "›")),
-        phLine(`${p.club} · ${p.pos} · `, p.owner_entry_id == null ? "Free agent" : h("span", { class: "who" }, dot(byId[p.owner_entry_id]), ownerOf(p)))),
+        availTag(p),
+        phLine(`${p.club} · ${p.pos}`, p.owner_entry_id == null ? "" : [" · ", h("span", { class: "who" }, dot(byId[p.owner_entry_id]), ownerOf(p))])),
       h("td", { class: "l ph-hide" }, p.club), h("td", { class: "l ph-hide" }, p.pos),
       h("td", { class: "num ph-hide" }, p.draft_pick == null ? "–" : `Pick ${p.draft_pick}`),
-      h("td", { class: "l ph-hide" }, p.owner_entry_id == null ? h("span", { class: "tag-free" }, "Free agent") : ownerOf(p)),
+      h("td", { class: "l ph-hide" }, p.owner_entry_id == null ? h("span", { class: p.waivers ? "tag-waiver" : "tag-free" }, ownerOf(p)) : ownerOf(p)),
       h("td", { class: "num" }, fmt(p.total_points)), h("td", { class: "num" }, p.avg_points.toFixed(1)),
       h("td", { class: "num ph-hide" }, fmt(p.bps ?? 0)),
       h("td", { class: "num ph-hide" }, fmt(p.bonus ?? 0),

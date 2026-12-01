@@ -898,3 +898,18 @@ class MissedFixturesTest(unittest.TestCase):
         self.assertIn('p.back ? `${AV_STATUS[p.status] || "Out"} · back ${backText(p)}`', HTML)
         self.assertIn('`${AV_STATUS[p.status]} · return date unknown`', HTML)
         self.assertNotIn("OUT_STYLE", HTML)
+
+
+class FinishedMatchesAndFreeAgentsTest(unittest.TestCase):
+    def test_finished_matches_are_purple_with_the_winner_bold(self):
+        self.assertIn(".mx-row.ft .mx-score { background: var(--done); color: #fff; }", HTML)
+        self.assertIn(".mx-status.ft { background: var(--done); color: #fff;", HTML)
+        self.assertIn('const side = (m, s) => m.status !== "ft" || m.home.score === m.away.score ? "" : (s === "h") === (m.home.score > m.away.score) ? " win" : " lose";', HTML)
+        self.assertIn(".mx-row.ft .mx-team.win { font-weight: 800; }", HTML)
+        self.assertNotIn("FT_STYLE", HTML)
+
+    def test_all_players_tags_free_agents_and_waivers(self):
+        self.assertIn('h("span", { class: "tag-waiver sm avail-tag", title: "On waivers: claim through waivers before the next deadline" }, "Waivers")', HTML)
+        self.assertIn('h("span", { class: "tag-free sm avail-tag", title: "Free agent: can be picked up straight away" }, "Free")', HTML)
+        self.assertIn('p.waivers ? "On waivers" : "Free agent"', HTML)
+        self.assertNotIn("FREE_STYLE", HTML)

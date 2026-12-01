@@ -1445,3 +1445,10 @@ class ReturnDateInDataTest(unittest.TestCase):
         self.assertIn('"back": return_date(p.get("news"), p.get("news_added")),', src)
         self.assertEqual(src.count('"back": return_date('), 2)
         self.assertIn('"kickoff": f.get("kickoff_time"),', src)
+
+
+class WaiversFlagTest(unittest.TestCase):
+    def test_all_players_flag_unowned_players_on_waivers(self):
+        src = Path(build_stats.__file__).read_text(encoding="utf-8")
+        self.assertIn('on_waivers = {s["element"] for s in status_list if s.get("status") == "w" and s.get("owner") is None}', src)
+        self.assertIn('"waivers": pid_ in on_waivers,', src)
