@@ -75,7 +75,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn('<link rel="manifest" href="manifest.json">', HTML)
         self.assertIn('<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">', HTML)
         self.assertIn('<link rel="icon" href="icons/favicon.ico" sizes="any">', HTML)
-        self.assertIn('<meta name="theme-color" content="#2a78d6">', HTML)
+        self.assertIn('<meta name="theme-color" content="#37003c">', HTML)
         self.assertIn('<meta name="apple-mobile-web-app-capable" content="yes">', HTML)
 
     def test_service_worker_is_registered(self):
@@ -703,3 +703,34 @@ class HomeScreenInstallTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MatchdayLookTest(unittest.TestCase):
+    """The FPL-app inspired "Matchday" look is on by default, self-hosts its
+    font, and keeps the light/dark toggle working."""
+
+    def test_matchday_is_the_default_and_the_preview_switch_is_gone(self):
+        self.assertIn('<html lang="en" data-skin="matchday">', HTML)
+        self.assertNotIn("?skin=", HTML)
+        self.assertNotIn("floodlights", HTML)
+        self.assertNotIn("MOCK-UP", HTML)
+
+    def test_matchday_has_light_and_dark_colours(self):
+        self.assertIn(':root[data-skin="matchday"] {', HTML)
+        self.assertIn('@media (prefers-color-scheme: dark) { :root[data-skin="matchday"]:not([data-theme="light"]) {', HTML)
+        self.assertIn(':root[data-skin="matchday"][data-theme="dark"] {', HTML)
+
+    def test_font_is_self_hosted_with_its_licence(self):
+        self.assertIn("url(fonts/outfit-latin.woff2)", HTML)
+        self.assertIn("url(fonts/outfit-latin-ext.woff2)", HTML)
+        self.assertNotIn("fonts.googleapis.com", HTML)
+        for name in ("outfit-latin.woff2", "outfit-latin-ext.woff2", "OFL.txt"):
+            self.assertTrue((ROOT / "docs" / "fonts" / name).is_file(), name)
+
+    def test_standings_have_style_hooks_for_the_leader_row(self):
+        self.assertIn('h("table", { class: "standings" }', HTML)
+        self.assertIn('class: p.rank === 1 ? "lead" : null', HTML)
+
+    def test_pitch_corner_boxes_stay_above_the_markings(self):
+        self.assertIn(':root[data-skin] .pitch > .pitch-row { position: relative; z-index: 1; }', HTML)
+        self.assertIn(':root[data-skin] .pitch > .pitch-box { z-index: 2; }', HTML)

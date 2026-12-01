@@ -173,6 +173,10 @@ From then on, the scheduled workflow sends the digest automatically the first ti
 
 Draft leagues get a new ID each season. Change `league_id` in `config.json` and run `python3 update.py`. The next update automatically detects that the league changed (or that the cache predates this check) and re-downloads everything, so last season's cached "finished" gameweeks can't leak into the new season's numbers. You can still move or delete `data/raw/` yourself if you want to keep the old season's raw files elsewhere.
 
+## Look
+
+The page uses a "Matchday" look inspired by the official FPL app's colours: a gradient header banner, a deep purple tab bar with a bright green underline, rounded cards, the league leader's row highlighted, and a striped pitch with name plates. It works in light and dark mode (the ◐ button). The Outfit font is self-hosted in `docs/fonts/` (SIL Open Font License, see `OFL.txt`), so no outside font service is contacted. No Premier League logos, kits or branding are used. The styles sit at the end of the `<style>` block in `docs/index.html`, under `data-skin="matchday"`, layered over the base styles.
+
 ## Sorting
 
 Every table on the page can be sorted: click (or tap) any column header to sort by it, and click again to reverse. Numbers sort high-to-low first and text A–Z first, and empty cells ("–") always go last. Lists with filters or a "Show all" limit (All moves, All players, the live round's players, Team info, Fixtures, a club's squad) sort the whole list, not just the rows on screen. In Fixtures, each "Fixture N" column sorts by that fixture's difficulty.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-skin="matchday">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#2a78d6">
+<meta name="theme-color" content="#37003c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Draft Dash">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -451,6 +451,106 @@ a.tile:hover { background: var(--wash); }
   .grid2 { grid-template-columns: 1fr; }
   h1 { font-size: 21px; }
 }
+
+/* ===================== Matchday look (FPL-app inspired) =====================
+   Layered over the base styles above via data-skin="matchday" on <html>.
+   Outfit font is self-hosted (SIL OFL, see fonts/OFL.txt). */
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url(fonts/outfit-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Outfit"; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url(fonts/outfit-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+:root[data-skin="matchday"] {
+  --page: #f3f1f7; --surface: #ffffff; --wash: #efeaf6;
+  --ink: #2a0a3a; --ink-2: #5d5270; --muted: #8b829a;
+  --grid: #ebe6f2; --axis: #cfc6dc; --border: rgba(55,0,60,.10);
+  --good: #008a4e; --bad: #e0225b;
+  --brand: #37003c; --brand-ink: #ffffff; --neon: #00ff87;
+  --hero: linear-gradient(100deg, #04f5ff 0%, #38a3ff 38%, #8a5cff 72%, #b04dff 100%);
+  --card-shadow: 0 1px 2px rgba(55,0,60,.05), 0 10px 28px -12px rgba(55,0,60,.18);
+}
+@media (prefers-color-scheme: dark) { :root[data-skin="matchday"]:not([data-theme="light"]) {
+  --page: #13041d; --surface: #1e0b2d; --wash: #2a1440;
+  --ink: #ffffff; --ink-2: #cbbfdc; --muted: #9686ab;
+  --grid: #311b48; --axis: #44295f; --border: rgba(255,255,255,.08);
+  --good: #00e57a; --bad: #ff4f7e; --brand: #2b0040;
+  --card-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 14px 30px -14px rgba(0,0,0,.6);
+} }
+:root[data-skin="matchday"][data-theme="dark"] {
+  --page: #13041d; --surface: #1e0b2d; --wash: #2a1440;
+  --ink: #ffffff; --ink-2: #cbbfdc; --muted: #9686ab;
+  --grid: #311b48; --axis: #44295f; --border: rgba(255,255,255,.08);
+  --good: #00e57a; --bad: #ff4f7e; --brand: #2b0040;
+  --card-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 14px 30px -14px rgba(0,0,0,.6);
+}
+:root[data-skin] body { font-family: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .005em; }
+:root[data-skin] h1 { font-weight: 800; letter-spacing: -.01em; }
+:root[data-skin] h2 { font-size: 20px; font-weight: 800; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+:root[data-skin] h2::before { content: ""; width: 5px; height: 20px; border-radius: 3px; background: var(--hero); flex: none; }
+:root[data-skin] h3 { font-size: 15px; font-weight: 750; }
+
+/* header: full-bleed gradient banner */
+:root[data-skin="matchday"] header.top {
+  margin: -20px -16px 0; padding: 22px 16px 20px; background: var(--hero); color: #1a0526; position: relative; overflow: hidden;
+}
+:root[data-skin="matchday"] header.top::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,.35), transparent 55%); }
+:root[data-skin="matchday"] header.top > * { position: relative; z-index: 1; }
+:root[data-skin="matchday"] header.top h1 { font-size: 30px; color: #1a0526; }
+:root[data-skin="matchday"] header.top .sub { color: rgba(26,5,38,.78); font-weight: 600; }
+:root[data-skin="matchday"] header.top button.ghost { background: rgba(255,255,255,.75); color: #2a0a3a; border-color: transparent; font-weight: 650; border-radius: 10px; }
+:root[data-skin="matchday"] header.top button.ghost:hover { background: #fff; }
+/* tabs: deep purple bar, neon underline */
+:root[data-skin="matchday"] .tabs { margin: 0 -16px; padding: 0 8px; background: var(--brand); box-shadow: 0 6px 16px -10px rgba(55,0,60,.6); }
+:root[data-skin="matchday"] .tab { color: rgba(255,255,255,.72); font-weight: 650; padding: 13px 14px; border-bottom-width: 3px; border-radius: 0; }
+:root[data-skin="matchday"] .tab:hover { background: rgba(255,255,255,.06); color: #fff; }
+:root[data-skin="matchday"] .tab[aria-selected="true"] { color: #fff; border-bottom-color: var(--neon); }
+/* cards and tiles */
+:root[data-skin] .card, :root[data-skin] .tile { border: 0; border-radius: 18px; box-shadow: var(--card-shadow); }
+:root[data-skin] .tile { position: relative; overflow: hidden; padding-top: 18px; }
+:root[data-skin] .tile::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--hero); }
+:root[data-skin] .tile .value { font-weight: 800; }
+:root[data-skin] .teamtab { background: var(--surface); border-color: var(--border); font-weight: 650; }
+:root[data-skin="matchday"] .teamtab[aria-selected="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
+:root[data-skin] th { text-transform: uppercase; font-size: 11px; letter-spacing: .05em; }
+/* standings: the leader's row like the FPL league table */
+:root[data-skin="matchday"] table.standings tr.lead td { background: var(--brand); color: #fff; }
+:root[data-skin="matchday"] table.standings tr.lead td .who span:last-child { color: var(--neon); font-weight: 750; }
+:root[data-skin="matchday"] table.standings tr.lead td small, :root[data-skin="matchday"] table.standings tr.lead .prov-note { color: rgba(255,255,255,.75) !important; }
+:root[data-skin] table.standings .rk { font-weight: 800; }
+/* the pitch: mown stripes and white markings */
+:root[data-skin] .pitch {
+  border-radius: 18px; overflow: hidden; padding-top: 26px;
+  background: repeating-linear-gradient(180deg, #3aa94d 0 44px, #33a046 44px 88px);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.35);
+}
+:root[data-skin] .pitch::before { content: ""; position: absolute; left: 22%; right: 22%; top: -2px; height: 92px;
+  border: 2px solid rgba(255,255,255,.55); border-top: 0; pointer-events: none; }
+:root[data-skin] .pitch::after { content: ""; position: absolute; left: 50%; bottom: -70px; width: 150px; height: 150px; transform: translateX(-50%);
+  border: 2px solid rgba(255,255,255,.5); border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 9999px transparent; }
+:root[data-skin] .pitch > .pitch-row { position: relative; z-index: 1; }
+:root[data-skin] .pitch > .pitch-box { z-index: 2; }
+:root[data-skin] .pitch-box { background: var(--brand, #37003c); color: #fff; border-radius: 10px; }
+:root[data-skin] .pitch-box b { color: var(--neon, #00ff87); }
+/* player chips as name plates: purple name bar on top */
+:root[data-skin] .player-chip { border-radius: 9px; padding: 0 0 5px; overflow: visible; box-shadow: 0 4px 10px -2px rgba(0,0,0,.35); }
+:root[data-skin] .player-chip .nm { background: #37003c; color: #fff; padding: 4px 4px 3px; border-radius: 9px 9px 0 0; font-weight: 700; }
+:root[data-skin] .player-chip .cl { margin-top: 3px; }
+:root[data-skin] .player-chip .pt { font-weight: 850; }
+:root[data-skin] .player-chip.subbed .nm { box-shadow: inset 0 -3px 0 #e8b100; }
+:root[data-skin] .player-chip.dnp .nm { box-shadow: inset 0 -3px 0 #d43c3c; }
+:root[data-skin] .player-chip.subbed, :root[data-skin] .player-chip.dnp { box-shadow: 0 4px 10px -2px rgba(0,0,0,.35); }
+:root[data-skin] .bonus-box.corner { top: -9px; z-index: 2; }
+:root[data-skin] .live-badge { z-index: 2; }
+/* live match rows and pills */
+:root[data-skin] .fresh-pill { background: var(--hero); color: #1a0526; }
+:root[data-skin] .pp-tab[aria-selected="true"] { background: var(--brand, var(--ink)); color: #fff; }
+:root[data-skin] .modal-card { border-radius: 20px; border: 0; box-shadow: 0 30px 60px -20px rgba(20,0,30,.6); }
+:root[data-skin] .modal-card h3 { font-size: 20px; }
+
 </style>
 </head>
 <body>
@@ -966,7 +1066,7 @@ if (D.live_round) pg.append(h("p", { class: "sub" },
   const head = ["Team", "Pts", "Avg", "Rounds won", "Best", "Worst", "Moves", "Bench pts"];
   const body = ranked.map(m => {
     const p = PM[m.entry_id];
-    return h("tr", {},
+    return h("tr", { class: p.rank === 1 ? "lead" : null },
       h("td", { "data-sort": nameOf(m) }, h("span", { class: "who" }, h("span", { class: "rk" }, p.rank), dot(m), h("span", {}, nameOf(m), h("small", {}, m.manager)))),
       h("td", { class: "num win", "data-sort": p.total }, fmt(p.total),
         p.live_points != null ? h("span", { class: "prov-note",
@@ -978,7 +1078,7 @@ if (D.live_round) pg.append(h("p", { class: "sub" },
       h("td", { class: "num" }, p.worst ? `${p.worst.points} (GW${p.worst.gw})` : "–"),
       h("td", { class: "num" }, p.tx_accepted), h("td", { class: "num" }, fmt(p.bench_points)));
   });
-  pg.append(h("div", { class: "card" }, h("div", { class: "tbl-wrap" }, h("table", {},
+  pg.append(h("div", { class: "card" }, h("div", { class: "tbl-wrap" }, h("table", { class: "standings" },
     h("thead", {}, h("tr", {}, head.map((x, i) => h("th", { class: i ? "" : "l" }, x)))), h("tbody", {}, body)))));
 }
 
