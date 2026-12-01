@@ -257,10 +257,10 @@ class HomeScreenInstallTest(unittest.TestCase):
 
     def test_player_names_everywhere_open_the_season_history(self):
         self.assertIn("function playerLink(p, label = p.name)", HTML)
-        # transfer suggestions, moves in/out, scorers, bench misses, best
-        # rounds, match pop-up, live round table, club squad
-        self.assertGreaterEqual(HTML.count("playerLink("), 10)
-        for snippet in ('h("b", {}, playerLink(p))', "playerLink(x.in)", "playerLink(x.out)",
+        # moves in/out, scorers, bench misses, best rounds, match pop-up,
+        # live round table, club squad
+        self.assertGreaterEqual(HTML.count("playerLink("), 9)
+        for snippet in ("playerLink(x.in)", "playerLink(x.out)",
                         'h("span", { class: "mx-nm" }, playerLink(p))', 'h("span", { class: "sq-nm" }, playerLink(p))'):
             self.assertIn(snippet, HTML)
         # A lineup chip's round pop-up links on to the season.
@@ -405,21 +405,6 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn("`${playedCount}/${t.xi.length}`", HTML)
         self.assertNotIn("Round score: ${", HTML)
 
-    def test_transactions_tab_has_transfer_suggestions_with_a_team_switcher(self):
-        start = HTML.index("/* transactions */")
-        block = HTML[start:HTML.index("const rows = ranked.map", start)]
-        self.assertIn("const TS = D.transfer_suggestions;", block)
-        self.assertIn('section("Transfer suggestions")', block)
-        self.assertIn("const sgPicker = managerPicker({ active: sgActive, onPick: id => { sgActive = id; paintSuggestions(); } });", block)
-        self.assertIn('kind === "in" ? "IN" : "OUT"', block)
-        self.assertIn("fdrColor(f.difficulty)", block)
-        self.assertIn('href: "https://draft.premierleague.com/", target: "_blank", rel: "noopener"', block)
-
-    def test_suggestion_cards_never_overflow_a_phone_screen(self):
-        # A grid track grows to fit unwrapped text (a long injury note)
-        # unless it's explicitly allowed to shrink.
-        self.assertIn(".sg-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }", HTML)
-
     def test_fdr_colour_helpers_are_shared_not_redeclared(self):
         self.assertEqual(HTML.count("const fdrColor = d =>"), 1)
         self.assertEqual(HTML.count("const fdrInk = d =>"), 1)
@@ -560,9 +545,7 @@ class HomeScreenInstallTest(unittest.TestCase):
             self.assertNotIn(gone, HTML)
 
     def test_slim_layout_keeps_explanations_behind_a_tap(self):
-        self.assertIn('h("details", { class: "info" }, h("summary", {}, `Like-for-like swaps for GW${TS.next_gw}`', HTML)
         self.assertIn('h("details", {}, h("summary", {}, "How it works")', HTML)
-        self.assertIn('"Open FPL Draft app ↗"', HTML)
         self.assertIn('h("li", {}, "★ stronger side")', HTML)
         self.assertIn('"▲ top score · ▼ lowest score"', HTML)
 
@@ -799,7 +782,7 @@ class ManagerPickerTest(unittest.TestCase):
         self.assertIn('if (ev.key === "Escape") { close(true); return; }', fn)
 
     def test_used_everywhere_a_manager_is_picked(self):
-        self.assertEqual(HTML.count("managerPicker({"), 5)  # definition + 4 uses
+        self.assertEqual(HTML.count("managerPicker({"), 4)  # definition + 3 uses (Live, Squad fixtures, Scorers)
         self.assertIn("const liveScore = m => (teamsById[m.entry_id] || {}).score ?? 0;", HTML)
         self.assertIn("const sqPicker = managerPicker({ active: teamId,", HTML)
         self.assertIn('localStorage.setItem("squad-fixtures-team", String(teamId))', HTML)  # still remembered
@@ -874,7 +857,7 @@ class ChartsAndContrastTest(unittest.TestCase):
 
 class MissedFixturesTest(unittest.TestCase):
     """Fixtures an injured or suspended player will miss, from the return
-    date in FPL's news, marked on Squad fixtures and Transfer suggestions."""
+    date in FPL's news, marked on Squad fixtures and in the player pop-up."""
 
     def test_shared_availability_rules(self):
         self.assertIn("function fixtureAvail(p, f, i) {", HTML)
@@ -882,10 +865,9 @@ class MissedFixturesTest(unittest.TestCase):
         self.assertIn('if (["i", "s", "n"].includes(p.status)) return i === 0 ? "out" : "unknown";', HTML)
         self.assertIn('if (p.status === "d" && p.chance != null && i === 0) return "doubt";', HTML)
 
-    def test_squad_fixtures_and_suggestions_both_mark_them(self):
+    def test_squad_fixtures_and_pop_up_mark_them(self):
         self.assertIn('const av = fixtureAvail(p, f, i), why = av ? availNote(p, av) : "";', HTML)
         self.assertIn('av === "out" ? "OUT" :', HTML)
-        self.assertIn('class: `sg-chip${av ? " av-" + av : ""}`', HTML)
         self.assertIn("Array.from({ length: nCols }, (_, i) => chip(p.fx[i], p, i))", HTML)
 
     def test_no_label_after_names_details_in_the_player_pop_up(self):
@@ -932,11 +914,18 @@ class SectionHeadingsTest(unittest.TestCase):
 
     def test_every_page_section_has_a_heading(self):
         for title in ("League table", "Trends", "Round scores", "Rounds won and records", "The bench", "Team lineups", "Matches",
-                      "Every player, this round", "Squad fixtures", "Scorers by team", "Transfer suggestions", "Moves",
+                      "Every player, this round", "Squad fixtures", "Scorers by team", "Moves",
                       "Next fixtures", "Squad by overall rank bracket", "Every Premier League player"):
             self.assertIn(f'section("{title}")', HTML)
 
     def test_single_card_sections_drop_the_card_title(self):
         self.assertIn('title ? h("h3", {}, title) : null', HTML)
-        for title in ("Team lineups", "Matches", "Every player, this round", "Transfer suggestions", "Next fixtures", "Every Premier League player"):
+        for title in ("Team lineups", "Matches", "Every player, this round", "Next fixtures", "Every Premier League player"):
             self.assertNotIn(f'card("{title}"', HTML)
+
+
+class TransferSuggestionsRemovedPageTest(unittest.TestCase):
+    def test_no_transfer_suggestions_on_the_page(self):
+        for gone in ("transfer_suggestions", "Transfer suggestions", "sgPicker", ".sg-chip", ".sg-list"):
+            self.assertNotIn(gone, HTML)
+        self.assertIn(".sg-flag {", HTML)  # still used by the club squad pop-up

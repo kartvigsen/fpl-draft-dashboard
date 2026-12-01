@@ -77,7 +77,7 @@ To stop it, disable the job in the scheduler, or delete the token in GitHub; a d
 
 **Add to Home Screen:** the site is installable as an app icon on phones (`docs/manifest.json`, `docs/icons/`, `docs/sw.js`). On iOS, open the site in Safari and use Share → "Add to Home Screen"; on Android/Chrome, use the browser menu's "Install app" / "Add to Home screen". It opens without browser chrome and uses the site's blue bar-chart icon.
 
-**Compact layout:** the page keeps explanatory text to a minimum: charts and tables carry no subtitles, line charts name the teams inside the chart instead of in a separate legend, the Transfer suggestions explanation opens from its ⓘ line, and "How it works" at the bottom of the page opens on tap. The All players table also shows the top 20 first, with "Show all" to expand.
+**Compact layout:** the page keeps explanatory text to a minimum: charts and tables carry no subtitles, line charts name the teams inside the chart instead of in a separate legend, and "How it works" at the bottom of the page opens on tap. The All players table also shows the top 20 first, with "Show all" to expand.
 
 ## Rules used
 
@@ -97,7 +97,6 @@ To stop it, disable the job in the scheduler, or delete the token in GitHub; a d
 
 ## Transactions tab
 
-- **Transfer suggestions** (top of the tab, with the manager picker): like-for-like swaps for the next gameweek, since a draft squad has to keep its 2/5/5/3 shape. Each team's weakest players are paired with the best available free agents in the same position: weakest with best, then second weakest with second best, and so on. A pair is kept only if it improves the outlook by at least 1 point, and each team shows its top 6. **Outlook** is the player's FPL form, plus one point for each step their next five fixtures are easier than an average difficulty of 3, minus one for each step harder. Injured, suspended or unavailable free agents are never suggested, and neither are free agents with under 180 minutes this season, which filters out one-off cameos. Doubtful ones are flagged with their chance of playing and the FPL news. An unavailable squad player counts as 0, so they come up first as a drop. Each card shows form, points per game, minutes and the next five fixtures' difficulty, so a big name on a short cold run is easy to spot. Moves are still made in the official FPL Draft app; the dashboard only reads public data.
 
 - **All moves** can be filtered by team, type (free agent/waiver), result (accepted/denied, shown in green/red), gameweek and player name (matches either the player brought in or let go). It shows 12 rows at a time with a "Show all" button; changing a filter goes back to 12 rows of the new, filtered list. There's no Net/points column here — see the Players tab for scoring.
 - **Moves per gameweek** (the heat map) lists teams by current league standing, not by the order they were added to the league.
@@ -135,7 +134,7 @@ Pick a manager from the button at the top (tap it for a list of all four) to see
 
 **Tap a player's name** (marked ›) to see their season match by match, newest first: gameweek, opponent (H/A), the result from their club's point of view (W/D/L with the score; "Live" for a match in progress), minutes, goals, assists, clean sheet, defensive contributions (DEFCON), bonus and points. Matches they didn't get on the pitch for show "Didn't play". Season totals sit at the top, with the owner (or "Free agent") and any injury news. Per-match figures come from each gameweek's live data, so they add up to FPL's season total; a double gameweek is split into its two matches. Goalkeepers get a Saves column in place of DEFCON (keepers don't earn defensive-contribution points).
 
-The same pop-up opens from any player name with a dotted underline, anywhere on the site: the Live round tables and match pop-ups, Team info, Transactions (moves and suggestions) and the Fixtures club squads. On the Live round pitch, tap a player and then "Season match by match ›". Opened from inside another pop-up, it has a "‹ Back" button that returns to where you were.
+The same pop-up opens from any player name with a dotted underline, anywhere on the site: the Live round tables and match pop-ups, Team info, Transactions (moves) and the Fixtures club squads. On the Live round pitch, tap a player and then "Season match by match ›". Opened from inside another pop-up, it has a "‹ Back" button that returns to where you were.
 
 **Squad by overall rank bracket** is a pivot table above the main list: how many players on each manager's current squad (15 players, including the bench) rank in each bracket of the *entire* Premier League player pool, sorted by season total points (1st–10th highest scorer, 11th–20th, ... down to the bottom of the list). Darker cells mean more players. A bracket like "1–10" is the 10 highest scorers across all players, not players who scored 1 to 10 points — sort the table below by Total points to see the full ranking and check who's in which bracket.
 
@@ -178,7 +177,7 @@ Draft leagues get a new ID each season. Change `league_id` in `config.json` and 
 
 ## Page layout
 
-Every page is made of sections, each with a heading and a small blue bar beside it (for example Live: Team lineups, Matches, Every player this round; Transactions: Transfer suggestions, Moves). A section with a single card puts its name in the heading only; a section with several cards (Trends, Round scores, Rounds won and records, The bench, Moves) keeps a title on each card. Headings never just repeat the name of the tab they're on.
+Every page is made of sections, each with a heading and a small blue bar beside it (for example Live: Team lineups, Matches, Every player this round; Transactions: Moves). A section with a single card puts its name in the heading only; a section with several cards (Trends, Round scores, Rounds won and records, The bench, Moves) keeps a title on each card. Headings never just repeat the name of the tab they're on.
 
 ## Navigation
 
@@ -192,7 +191,7 @@ The page uses a "Matchday" look inspired by the official FPL app's colours: a gr
 
 ## Injuries and suspensions
 
-FPL's news often gives a return date ("Hamstring injury - Expected back 20 Dec", "Suspended until 5 Dec"). The dashboard reads it (the year is worked out from when the news was posted, so a December note saying "1 Feb" means next February) and marks the fixtures a player will miss on **Squad fixtures** and **Transfer suggestions**: the square turns grey with stripes, the opponent is crossed out and a red "OUT" (or ✕) replaces H/A. FPL's date is the first day he can play again, so a match on that day isn't marked. With no date ("Unknown return date") his next fixture is marked out and the later ones get a "?"; a doubtful player's next fixture gets an amber outline. Tap the player's name for the details: his pop-up opens with a box giving the reason and return date ("Injured · back 20 Dec", "Injured · return date unknown" or "75% chance of playing"), FPL's news, and his next five fixtures with the missed ones marked. Hover or long-press a square for the news too.
+FPL's news often gives a return date ("Hamstring injury - Expected back 20 Dec", "Suspended until 5 Dec"). The dashboard reads it (the year is worked out from when the news was posted, so a December note saying "1 Feb" means next February) and marks the fixtures a player will miss on **Squad fixtures** and in the player pop-up: the square turns grey with stripes, the opponent is crossed out and a red "OUT" (or ✕) replaces H/A. FPL's date is the first day he can play again, so a match on that day isn't marked. With no date ("Unknown return date") his next fixture is marked out and the later ones get a "?"; a doubtful player's next fixture gets an amber outline. Tap the player's name for the details: his pop-up opens with a box giving the reason and return date ("Injured · back 20 Dec", "Injured · return date unknown" or "75% chance of playing"), FPL's news, and his next five fixtures with the missed ones marked. Hover or long-press a square for the news too.
 
 ## Finished matches and who can be signed
 
@@ -212,7 +211,7 @@ In "Every player, this round", players owned by a manager in the league have a g
 
 ## Picking a manager
 
-Wherever you choose one manager's view (Live round lineups, Squad fixtures, Scorers by team, Transfer suggestions), a full-width button shows the chosen manager; tap it for a list of all four with full names, then tap one. On Live round the button and the list also show each manager's live score. The list closes on a choice, a tap outside it or Escape, and the arrow keys move through it. Squad fixtures remembers your last choice.
+Wherever you choose one manager's view (Live round lineups, Squad fixtures, Scorers by team), a full-width button shows the chosen manager; tap it for a list of all four with full names, then tap one. On Live round the button and the list also show each manager's live score. The list closes on a choice, a tap outside it or Escape, and the arrow keys move through it. Squad fixtures remembers your last choice.
 
 ## Sorting
 
