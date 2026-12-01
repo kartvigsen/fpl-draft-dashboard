@@ -369,15 +369,16 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertNotIn(".player-chip.started {", HTML)
 
     def test_pitch_tags_players_whose_match_is_live(self):
-        self.assertIn('if (p.match !== "live") return null;', HTML)
-        self.assertIn('h("i", { class: "live-dot" }), "LIVE")', HTML)
-        self.assertIn(".live-badge { position: absolute; top: -9px; right: -6px;", HTML)
-        # Clear of a captain/vice badge in the same corner; named in the legend.
-        self.assertIn('p.is_captain || p.is_vice_captain ? " beside-cap" : ""', HTML)
-        self.assertIn('"LIVE"), "Match on now")', HTML)
-        # Only the chosen style ships: no mock-up switch or other variants.
-        self.assertNotIn("LIVE_STYLE", HTML)
-        self.assertNotIn("live-band", HTML)
+        # The live marker sits in the card's bottom line (clear of the name):
+        # a green pill with the match clock, then his stats or sub minute.
+        self.assertIn('if (p.match !== "live") return h("div", { class: "st" }, st === "subbed" ? subLine(p) : statLine(p));', HTML)
+        self.assertIn('h("i", { class: "live-dot" }), clk || "LIVE")', HTML)
+        self.assertIn('const rest = st === "subbed" ? subLine(p) : statLine({ ...p, minutes: 0 });', HTML)
+        self.assertIn(".live-pill { display: inline-flex;", HTML)
+        self.assertIn('"Match on now, with the clock"', HTML)
+        # Only the chosen style ships: no corner badge, mock-up switch or variants.
+        for needle in ("LIVE_STYLE", "live-band", "live-badge", "liveMark", "data-live"):
+            self.assertNotIn(needle, HTML)
         self.assertNotIn("live-glow", HTML)
 
     def test_pitch_marks_real_subs_yellow_and_did_not_play_red(self):
