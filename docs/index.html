@@ -700,6 +700,7 @@ tr.owned td:first-child { box-shadow: inset 3px 0 0 var(--good); }
   background: color-mix(in oklab, #e8b100 22%, var(--surface)); color: var(--flag-warn, #7a5200); }
 .tag-waiver.sm { padding: 0 6px; font-size: 11px; line-height: 16px; }
 .avail-tag { margin-left: 8px; vertical-align: 2px; }
+
 </style>
 </head>
 <body>
@@ -950,8 +951,12 @@ function tableView(headers, rows) {
       h("thead", {}, h("tr", {}, headers.map((x, i) => h("th", { class: i ? "" : "l" }, x)))),
       h("tbody", {}, rows.map(r => h("tr", {}, r.map((c, i) => h("td", { class: i ? "num" : "l" }, c))))))));
 }
+// Every page is made of sections, each with a heading (h2, with the blue
+// bar). A section holding one card puts its name in the heading and the
+// card has no title of its own (title null); a section of several cards
+// keeps each card's title.
 function card(title, sub, ...kids) {
-  return h("div", { class: "card" }, h("h3", {}, title), sub ? h("p", { class: "sub" }, sub) : null, ...kids);
+  return h("div", { class: "card" }, title ? h("h3", {}, title) : null, sub ? h("p", { class: "sub" }, sub) : null, ...kids);
 }
 function section(title) { return h("h2", {}, title); }
 function emptyMsg(t) { return h("p", { class: "empty" }, t); }
@@ -1360,7 +1365,7 @@ if (gws.length) {
       h("td", { class: "num win" }, fmt(p.total)),
       h("td", { class: "num gap" }, gap ? `−${fmt(gap)}` : "–"));
   });
-  pg.append(h("div", { class: "card st-card" },
+  pg.append(section("League table"), h("div", { class: "card st-card" },
     lr ? h("div", { class: "st-head" }, h("span", { class: "st-live" }, h("i", { class: "live-dot" }), `GW${lr.gw} live`),
       h("span", { class: "sub" }, "incl. provisional bonus")) : null,
     h("table", { class: "standings compact" },
@@ -1391,7 +1396,7 @@ else {
   const chartSeries = M.map(m => ({ m, values: valuesByEntry[m.entry_id] }));
   const roundRowLabel = (g, i) => (D.live_round && i === chartGws.length - 1 ? `GW${g} live` : `GW${g}`);
   const host1 = h("div", { class: "chart" });
-  pg.append(card("Points per round", null,
+  pg.append(section("Round scores"), card("Points per round", null,
     host1,
     tableView(["GW", ...M.map(mgrHead)], chartGws.map((g, i) => [roundRowLabel(g, i), ...M.map(m => valuesByEntry[m.entry_id][i])]))));
   lineChart(host1, { xs: chartGws, series: chartSeries, label: "Points per round for each manager", names: true,
@@ -1495,7 +1500,7 @@ pg = panels.transactions;
         : emptyMsg(`No free agent beats anyone in this squad by ${TS.min_gain} outlook point${TS.min_gain === 1 ? "" : "s"} or more right now.`));
     }
     paintSuggestions();
-    pg.append(card("Transfer suggestions",
+    pg.append(section("Transfer suggestions"), card(null,
       null,
       h("details", { class: "info" }, h("summary", {}, `Like-for-like swaps for GW${TS.next_gw}`, h("span", { class: "info-i", "aria-hidden": "true" }, "ⓘ")),
         h("p", { class: "sub" }, `Like-for-like swaps for GW${TS.next_gw}: each team's weakest players against the best available free agents in the same position. Outlook = form (FPL's average points per game over the last 30 days), +1 for each step the next five fixtures are easier than average and −1 for each step harder. Injured and suspended free agents are left out; an unavailable squad player counts as 0. The coloured squares are the next five fixtures' difficulty (1 easiest, 5 hardest).`)),
@@ -1509,7 +1514,7 @@ pg = panels.transactions;
   const heatRows = ranked.map(m => h("tr", {}, h("td", { class: "l", "data-sort": nameOf(m) }, mgrHead(m)),
     allG.map(g => heatCell(T.matrix[m.entry_id][g] || 0, maxCell, `${nameOf(m)}, GW${g}: ${T.matrix[m.entry_id][g] || 0} accepted`))));
   const moves = T.moves;
-  pg.append(card("Accepted transactions", null, barList(rows, "moves")));
+  pg.append(section("Moves"), card("Accepted transactions", null, barList(rows, "moves")));
   const mvWrap = h("div", { class: "tbl-wrap mv-wrap" }, h("table", { class: "heat" },
       h("thead", {}, h("tr", {}, h("th", { class: "l" }, "Team"), allG.map(g => h("th", {}, g)))),
       h("tbody", {}, heatRows)));
@@ -1991,7 +1996,7 @@ pg = panels.liveround;
       pitchHost.append(chipLegend());
     }
     paintPitch();
-    pg.append(card("Team lineups", null, picker, pitchHost));
+    pg.append(section("Team lineups"), card(null, null, picker, pitchHost));
 
     /* matches (livescore) */
     const MX = CR.matches || [];
@@ -2088,7 +2093,7 @@ pg = panels.liveround;
           hs || as ? h("span", { class: "mx-scorers h" }, hs) : null,
           hs || as ? h("span", { class: "mx-scorers a" }, as) : null));
       }
-      pg.append(card("Matches", null,
+      pg.append(section("Matches"), card(null, null,
         h("div", { class: "mx-list" }, rows)));
     }
 
@@ -2175,7 +2180,7 @@ pg = panels.liveround;
       thead.textContent = ""; thead.append(sorter.row(render)); liveSort.sync();
     }
     render();
-    pg.append(card("Every player, this round", null,
+    pg.append(section("Every player, this round"), card(null, null,
       h("div", { class: "filters" }, ownerSel, roleSel, clubSel, posSel, liveSort), countNote,
       h("div", { class: "tbl-wrap" }, h("table", {}, thead, body)), more));
   }
@@ -2280,12 +2285,12 @@ pg = panels.allplayers;
     const rows = RANK_BRACKETS.map(([, , label], bi) => h("tr", {}, h("td", { class: "l" }, label),
       ranked.map((m, mi) => heatCell(counts[mi][bi], maxCell,
         `${nameOf(m)}, rank ${label}: ${counts[mi][bi]} player${counts[mi][bi] === 1 ? "" : "s"}`))));
-    pg.append(card("Squad by overall rank bracket", `Each squad by season-points rank among all ${AP.length} players.`,
+    pg.append(section("Squad by overall rank bracket"), card(null, `Each squad by season-points rank among all ${AP.length} players.`,
       h("div", { class: "tbl-wrap" }, h("table", { class: "heat" },
         h("thead", {}, h("tr", {}, h("th", { class: "l" }, "Rank"), ranked.map(m => h("th", {}, mgrHead(m))))),
         h("tbody", {}, rows)))));
   }
-  pg.append(card("Every Premier League player", null,
+  pg.append(section("Every Premier League player"), card(null, null,
     h("div", { class: "filters" }, ownerSel, posSel, clubSel, nameInput, apSort),
     h("label", { class: "check-row" },
       everyoneToggle, "Show every player, including ones never owned this season"),
@@ -2487,7 +2492,7 @@ pg = panels.fixtures;
     const legendSwatch = (d, label) => h("li", {},
       h("span", { style: `display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:5px;font-weight:650;font-size:11px;background:${fdrColor(d)};color:${fdrInk(d)}` }, d),
       label);
-    pg.append(card("Next fixtures", null,
+    pg.append(section("Next fixtures"), card(null, null,
       h("ul", { class: "legend" }, [1, 2, 3, 4, 5].map(d => legendSwatch(d, d === 1 ? "Easy" : d === 5 ? "Hard" : "")), h("li", {}, "★ stronger side")),
       h("div", { class: "filters" }, showSel),
       h("p", { class: "sub", style: "margin:10px 0 4px" }, "Rounds in the ranking:"),

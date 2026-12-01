@@ -177,7 +177,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn("[...AP].sort((a, b) => b.total_points - a.total_points)", HTML)
         section_order = HTML.index('pg = panels.allplayers;')
         pivot_idx = HTML.index("Squad by overall rank bracket")
-        table_idx = HTML.index('pg.append(card("Every Premier League player"')
+        table_idx = HTML.index('pg.append(section("Every Premier League player")')
         self.assertTrue(section_order < pivot_idx < table_idx)
         self.assertIn("Each squad by season-points rank", HTML)
         players_section = HTML[HTML.index('pg = panels.players;'):HTML.index('/* all players */')]
@@ -409,7 +409,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         start = HTML.index("/* transactions */")
         block = HTML[start:HTML.index("const rows = ranked.map", start)]
         self.assertIn("const TS = D.transfer_suggestions;", block)
-        self.assertIn('card("Transfer suggestions"', block)
+        self.assertIn('section("Transfer suggestions")', block)
         self.assertIn("const sgPicker = managerPicker({ active: sgActive, onPick: id => { sgActive = id; paintSuggestions(); } });", block)
         self.assertIn('kind === "in" ? "IN" : "OUT"', block)
         self.assertIn("fdrColor(f.difficulty)", block)
@@ -442,8 +442,8 @@ class HomeScreenInstallTest(unittest.TestCase):
 
     def test_live_round_has_a_livescore_match_list_between_lineups_and_all_players(self):
         start = HTML.index("/* live round */") if "/* live round */" in HTML else 0
-        lineups = HTML.index('card("Team lineups"', start)
-        matches = HTML.index('card("Matches"', start)
+        lineups = HTML.index('section("Team lineups")', start)
+        matches = HTML.index('section("Matches")', start)
         every = HTML.index("const LIM = 20;", lineups)
         self.assertLess(lineups, matches)
         self.assertLess(matches, every)
@@ -924,3 +924,19 @@ class RecordsOnRoundsTest(unittest.TestCase):
         self.assertIn('recPg.append(card("Biggest single-player rounds", null,', HTML)
         self.assertIn('recPg.append(section("The bench"), benchCards);', HTML)
         self.assertNotIn("const MOVE =", HTML)
+
+
+class SectionHeadingsTest(unittest.TestCase):
+    """Every page is made of headed sections (h2 with the blue bar); a
+    section's single card has no title of its own."""
+
+    def test_every_page_section_has_a_heading(self):
+        for title in ("League table", "Trends", "Round scores", "Rounds won and records", "The bench", "Team lineups", "Matches",
+                      "Every player, this round", "Squad fixtures", "Scorers by team", "Transfer suggestions", "Moves",
+                      "Next fixtures", "Squad by overall rank bracket", "Every Premier League player"):
+            self.assertIn(f'section("{title}")', HTML)
+
+    def test_single_card_sections_drop_the_card_title(self):
+        self.assertIn('title ? h("h3", {}, title) : null', HTML)
+        for title in ("Team lineups", "Matches", "Every player, this round", "Transfer suggestions", "Next fixtures", "Every Premier League player"):
+            self.assertNotIn(f'card("{title}"', HTML)

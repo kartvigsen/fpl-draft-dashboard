@@ -176,6 +176,10 @@ From then on, the scheduled workflow sends the digest automatically the first ti
 
 Draft leagues get a new ID each season. Change `league_id` in `config.json` and run `python3 update.py`. The next update automatically detects that the league changed (or that the cache predates this check) and re-downloads everything, so last season's cached "finished" gameweeks can't leak into the new season's numbers. You can still move or delete `data/raw/` yourself if you want to keep the old season's raw files elsewhere.
 
+## Page layout
+
+Every page is made of sections, each with a heading and a small blue bar beside it (for example Live: Team lineups, Matches, Every player this round; Transactions: Transfer suggestions, Moves). A section with a single card puts its name in the heading only; a section with several cards (Trends, Round scores, Rounds won and records, The bench, Moves) keeps a title on each card. Headings never just repeat the name of the tab they're on.
+
 ## Navigation
 
 On a phone the page has a bar at the bottom with five sections, within thumb reach: **Table** (Standings and Rounds), **Live** (Live round), **Squads** (Team info and Transactions), **Fixtures** and **Players** (All players). A section with two pages switches between them with a two-way control at the top. On a wider screen the bar floats as a dock at the bottom. Every page keeps its own link (`#overview`, `#rounds`, `#players`, `#transactions`, `#liveround`, `#fixtures`, `#allplayers`), so old links and bookmarks still work. The page opens on Table.
