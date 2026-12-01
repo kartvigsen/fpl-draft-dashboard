@@ -1747,16 +1747,21 @@ if (gws.length) {
     { label: "GW", get: p => liveGw(p.gw) },
     { label: "Points", get: p => p.points },
   ]) || emptyMsg("No player has scored from a bench yet.");
-  pg.append(h("div", { class: "grid2" },
+  // These are season records, so they live on Table › Rounds next to the
+  // other records (Squads keeps only the squad views): Biggest single-player
+  // rounds under "Rounds won and records", the bench under its own heading.
+  const recPg = panels.rounds;
+  const benchCards = h("div", { class: "grid2" },
     card("Points left on the bench", null, barList(benchRows, "bench points")),
-    card("Biggest bench misses", null, missedTable)));
-  pg.append(card("Biggest single-player rounds", null,
+    card("Biggest bench misses", null, missedTable));
+  recPg.append(card("Biggest single-player rounds", null,
     rankedList(P.best_rounds.slice(0, 6), [
       { label: "Player", get: p => playerLink(p), line: p => h("span", { class: "who" }, dot(byId[p.entry_id]), nameOf(byId[p.entry_id])) },
       { label: "Manager", get: p => h("span", { class: "who" }, dot(byId[p.entry_id]), nameOf(byId[p.entry_id])), sort: p => nameOf(byId[p.entry_id]), phone: false },
       { label: "GW", get: p => liveGw(p.gw) },
       { label: "Points", get: p => p.points },
     ])));
+  recPg.append(section("The bench"), benchCards);
 } else pg.append(emptyMsg("Player insights appear after the first gameweek is finished."));
 
 /* live round */

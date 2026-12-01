@@ -913,3 +913,14 @@ class FinishedMatchesAndFreeAgentsTest(unittest.TestCase):
         self.assertIn('h("span", { class: "tag-free sm avail-tag", title: "Free agent: can be picked up straight away" }, "Free")', HTML)
         self.assertIn('p.waivers ? "On waivers" : "Free agent"', HTML)
         self.assertNotIn("FREE_STYLE", HTML)
+
+
+class RecordsOnRoundsTest(unittest.TestCase):
+    """Squads keeps only the squad views; the bench and single-player
+    records sit on Table › Rounds with the other records."""
+
+    def test_records_and_bench_go_to_rounds(self):
+        self.assertIn("const recPg = panels.rounds;", HTML)
+        self.assertIn('recPg.append(card("Biggest single-player rounds", null,', HTML)
+        self.assertIn('recPg.append(section("The bench"), benchCards);', HTML)
+        self.assertNotIn("const MOVE =", HTML)
