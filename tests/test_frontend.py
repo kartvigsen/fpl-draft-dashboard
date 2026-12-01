@@ -25,7 +25,7 @@ class FrontendMarkupTest(unittest.TestCase):
         self.assertNotIn('"Net"', HTML)
 
     def test_all_moves_result_is_colour_coded(self):
-        self.assertIn('h("span", { class: ok ? "up" : "down" }, ok ? "Accepted" : "Denied")', HTML)
+        self.assertIn('h("span", { class: ok ? "up" : "down", title: ok ? "Accepted" : "Denied" }', HTML)
 
     def test_standings_total_includes_the_live_round(self):
         self.assertIn("p.live_points != null", HTML)
@@ -343,7 +343,7 @@ class HomeScreenInstallTest(unittest.TestCase):
     def test_fixture_columns_are_gameweeks_and_cards_show_date_and_time(self):
         self.assertIn('return gws.length === 1 && gws[0] != null ? `GW${gws[0]}` : `Fixture ${i + 1}`;', HTML)
         self.assertIn('const fxWhen = f => (f.kickoff ? `${fxDay(f.kickoff)} · ${fxTime(f.kickoff)}` : "TBC");', HTML)
-        self.assertIn('h("span", { class: "gw" }, fxWhen(f))', HTML)
+        self.assertIn('h("span", { class: "gw" }, h("span", { class: "ph-hide" }, fxWhen(f))', HTML)
         self.assertNotIn("FXD", HTML)
 
     def test_team_info_has_squad_fixtures(self):
@@ -435,7 +435,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn('`${fmt(p.points)} pts`, bonusBox(p.bonus, "lg", p.bonus_provisional)', HTML)
         self.assertIn('bonusBox(p.bonus, "", p.bonus_provisional) || fmt(p.bonus)', HTML)
         self.assertIn('"provisional")', HTML)   # a provisional bonus line in the receipt
-        self.assertIn('{ key: "bonus", label: "Bonus", num: true, get: p => p.bonus }', HTML)
+        self.assertIn('{ key: "bonus", label: "Bonus", num: true, get: p => p.bonus, phone: false }', HTML)
         # The box replaces the old text versions, so bonus isn't shown twice.
         self.assertNotIn("`${p.bonus}B`", HTML)
         self.assertNotIn("bonus`) : null", HTML)
@@ -489,7 +489,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn('"aria-label": "Filter by position"', HTML)
 
     def test_live_round_tab_table_is_also_filterable_by_owner(self):
-        self.assertIn('h("div", { class: "filters" }, ownerSel, roleSel, clubSel, posSel)', HTML)
+        self.assertIn('h("div", { class: "filters" }, ownerSel, roleSel, clubSel, posSel, liveSort)', HTML)
 
     def test_live_round_table_shows_whether_an_owned_player_is_on_the_pitch_or_bench(self):
         # From the managers' lineups after automatic substitutions.
@@ -649,7 +649,7 @@ class HomeScreenInstallTest(unittest.TestCase):
 
     def test_all_moves_and_fixture_columns_sort_on_the_data(self):
         self.assertIn('makeSortHeader(MOVE_COLS, "time", -1)', HTML)
-        self.assertIn("label: colLabel(i), num: true, fx: i", HTML)
+        self.assertIn("label: colLabel(i), phoneLabel: colLabel(i).replace(\"Fixture \", \"F\"), sub: colDate(i), num: true, fx: i", HTML)
 
     def test_records_table_has_a_header_so_it_can_be_sorted(self):
         self.assertIn('h("th", { class: "l" }, "Record")', HTML)
@@ -808,3 +808,37 @@ class ManagerPickerTest(unittest.TestCase):
         for needle in ('class: "teamtabs"', 'class: "teamtab", "aria-selected"', "tabBtnByEntry", "sgTabs", "PICKER"):
             self.assertNotIn(needle, HTML)
         self.assertIn(".pk-btn { width: 100%; min-height: 48px;", HTML)
+
+
+class ReadabilityOnPhonesTest(unittest.TestCase):
+    """Phones: tables keep their key columns and fold the rest into a small
+    second line, so none scrolls sideways; hidden columns stay sortable via
+    a Sort menu; text is at least 11px and controls 44px tall."""
+
+    def test_phone_only_and_hidden_columns(self):
+        self.assertIn("@media (max-width: 600px) {\n  .ph-hide { display: none !important; }", HTML)
+        self.assertIn(".ph-only { display: none !important; }", HTML)
+        self.assertIn('class: (c.num ? "" : "l") + (c.phone === false ? " ph-hide" : "")', HTML)
+
+    def test_manager_columns_use_dot_and_short_name(self):
+        self.assertIn('const mgrShort = m => (nameOf(m).replace(/[^A-Za-z0-9]/g, "").slice(0, 3) || "?").toUpperCase();', HTML)
+        self.assertEqual(HTML.count('tableView(["GW", ...M.map(mgrHead)]'), 3)
+
+    def test_hidden_columns_stay_sortable(self):
+        self.assertIn("function sortMenu(sorter, cols, onChange) {", HTML)
+        self.assertIn("set(key, dir) { sortKey = key; sortDir = dir; },", HTML)
+        self.assertIn("ownerSel, roleSel, clubSel, posSel, liveSort", HTML)
+        self.assertIn("ownerSel, posSel, clubSel, nameInput, apSort", HTML)
+
+    def test_controls_are_big_enough_and_dont_zoom_on_iphone(self):
+        self.assertIn(".filters select, .filters input { min-height: 44px; font-size: 16px;", HTML)
+        self.assertIn("button.ghost { min-height: 44px;", HTML)
+        self.assertIn(".check-row { display: flex; align-items: center; gap: 8px; margin: 2px 0 12px; font-size: 13px; color: var(--ink-2); min-height: 44px;", HTML)
+
+    def test_moves_per_gameweek_scrolls_with_pinned_team_column(self):
+        self.assertIn('const mvWrap = h("div", { class: "tbl-wrap mv-wrap" }', HTML)
+        self.assertIn("mvWrap.scrollLeft = mvWrap.scrollWidth;", HTML)
+
+    def test_owned_players_are_green_in_the_live_table(self):
+        self.assertIn('return h("tr", { class: p.owner_entry_id != null ? "owned" : null },', HTML)
+        self.assertIn("tr.owned td { background: color-mix(in oklab, var(--good) 14%, transparent); }", HTML)

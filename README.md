@@ -185,6 +185,12 @@ On a phone the page has a bar at the bottom with five sections, within thumb rea
 
 The page uses a "Matchday" look inspired by the official FPL app's colours: a gradient header banner, a deep purple tab bar with a bright green underline, rounded cards, the league leader's row highlighted, and a striped pitch with name plates. It works in light and dark mode (the ◐ button). The Outfit font is self-hosted in `docs/fonts/` (SIL Open Font License, see `OFL.txt`), so no outside font service is contacted. No Premier League logos, kits or branding are used. The styles sit at the end of the `<style>` block in `docs/index.html`, under `data-skin="matchday"`, layered over the base styles.
 
+## Phones
+
+On a phone (600px wide or less) every table fits the screen: each keeps its most important columns and folds the rest into a small grey line under the name. For example, All players shows Player, Pts and Avg with club, position and owner underneath, and the live round table shows Player, Pts, Min and BPS with club, owner, goals, assists, clean sheet, DEFCON and bonus underneath. Tables with hidden columns get a "Sort" menu so you can still sort by any column. Columns named after managers show the coloured dot and a short name (e.g. LOS); the full name shows on hover. Fixtures puts the date in the column header and shows each match's day and kick-off time above the opponent. Moves per gameweek grows a column every round, so on a phone it scrolls sideways with the team column pinned, opening on the latest rounds. Filters, buttons and checkbox rows are at least 44px tall, filter text is 16px (so iPhones don't zoom in), and text is at least 11px. On a computer the tables show every column as before.
+
+In "Every player, this round", players owned by a manager in the league have a green row.
+
 ## Picking a manager
 
 Wherever you choose one manager's view (Live round lineups, Squad fixtures, Scorers by team, Transfer suggestions), a full-width button shows the chosen manager; tap it for a list of all four with full names, then tap one. On Live round the button and the list also show each manager's live score. The list closes on a choice, a tap outside it or Escape, and the arrow keys move through it. Squad fixtures remembers your last choice.
