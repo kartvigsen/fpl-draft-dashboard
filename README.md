@@ -93,6 +93,7 @@ To stop it, disable the job in the scheduler, or delete the token in GitHub; a d
 - **Points per round** extends one point further than the last finished gameweek while a round is live, labelled "GW_ live" — the highest/lowest round labels on the chart still only ever point at a finished round, same as the Records table.
 - **Every round** shades each score from red through orange and yellow to green, on the same scale across every round and manager (not reset per row), so a shade means the same thing anywhere in the table — on top of the existing ▲/▼ markers for the top and lowest score of each round.
 - The **Records** table no longer shows "Closest round" (everything else — highest/lowest round, biggest winning margin, longest winning streak — is unchanged).
+- **Biggest single-player rounds** sits under "Rounds won and records", and **The bench** (Points left on the bench, Biggest bench misses) has its own heading below it. They used to be on the Squads page; they're season records, so they live here with the other records, and Squads keeps only the squad views.
 
 ## Transactions tab
 
@@ -122,13 +123,13 @@ In a match pop-up, an owned player who is on their manager's bench gets a small 
 
 This updates whenever `update.py` runs (a few times a day on the included schedule), not in real time.
 
-## Team info tab
+## Team info tab (Squads)
 
 **Squad fixtures** comes first. A small table compares how many of each manager's 15 players have an easy fixture (FPL difficulty 1–2) in each of the next five gameweeks; more is better, and darker green means more. Tap a team in that table, or use the manager picker, to see its squad below. Players are grouped by position, each with five small squares for his next opponents, coloured like the Fixtures tab, with H/A and ★ when his club is the stronger side. Each name also shows his club and average difficulty ("avg 3.2", lower is easier) and any injury, doubt or suspension. The chosen team is remembered on your device.
 
 Pick a manager from the button at the top (tap it for a list of all four) to see their table of every player who scored a positive total while in that manager's starting XI, with columns for starts, points and average points per start — click a column header to sort by it (click again to reverse). Starts and points include the live gameweek while a round is in progress, same as the Standings total. Sorted by points by default; the top 5 show directly and the rest show under "Show N more players". A player who was traded mid-season appears under both teams, with the points they scored for each. A green "Squad" label next to a name means that player is still on the manager's squad, including the bench — not just the ones who started the round they scored in.
 
-**Biggest bench misses** and **Biggest single-player rounds** are each one row per player (name, club/manager, gameweek, points) — scrolls sideways rather than wrapping a long name onto a second line. **Biggest single-player rounds** also includes the live round in progress (labelled "GW_ live"), ranked alongside finished rounds, not just appended at the end — it just isn't eligible to be the season's single best round until the round finishes, same as every other finished-rounds-only record. **Points left on the bench**, **Biggest bench misses** and the Standings' "Bench pts" column count the live round too (provisionally, since a bench player whose match is still to come can yet be auto-subbed in), labelled "live"; a live bench score shows as "+N live" under a team's bar.
+(On the Table › Rounds page.) **Biggest bench misses** and **Biggest single-player rounds** are each one row per player (name, club/manager, gameweek, points) — scrolls sideways rather than wrapping a long name onto a second line. **Biggest single-player rounds** also includes the live round in progress (labelled "GW_ live"), ranked alongside finished rounds, not just appended at the end — it just isn't eligible to be the season's single best round until the round finishes, same as every other finished-rounds-only record. **Points left on the bench**, **Biggest bench misses** and the Standings' "Bench pts" column count the live round too (provisionally, since a bench player whose match is still to come can yet be auto-subbed in), labelled "live"; a live bench score shows as "+N live" under a team's bar.
 
 ## All players tab
 
