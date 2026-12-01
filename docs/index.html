@@ -153,7 +153,6 @@ details .tbl-wrap { margin-top: 8px; }
   display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 650;
   background: color-mix(in oklab, var(--good) 18%, var(--surface)); color: var(--good);
 }
-.teamtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 14px; }
 .teamtab {
   background: var(--wash); border: 1px solid var(--border); border-radius: 999px;
   color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600;
@@ -982,6 +981,48 @@ function playerLink(p, label = p.name) {
   return h("button", { type: "button", class: "pl-link", title: "Season match by match",
     onclick: ev => { ev.stopPropagation(); openPlayerHistory(p.id); } }, label);
 }
+/* manager picker, shared by every "pick a manager" view: one full-width
+   button showing the chosen manager (plus, on Live, their live score);
+   tap it for a list of all four with full names. Closes on a choice, a
+   tap outside or Escape; arrow keys move through the list. */
+function managerPicker({ active, onPick, score = null, label = "Choose a manager" }) {
+  let cur = active;
+  const opts = ranked.map(m => h("button", { type: "button", class: "teamtab sb-tab", role: "option", "aria-selected": "false",
+      onclick: () => { cur = m.entry_id; sync(); close(true); onPick(cur); } },
+    dot(m), h("span", { class: "sb-name" }, nameOf(m)), score ? h("b", { class: "sb-score" }, score(m)) : null));
+  const list = h("div", { class: "pk-list", role: "listbox", "aria-label": label, hidden: true }, opts);
+  const btn = h("button", { type: "button", class: "pk-btn", "aria-haspopup": "listbox", "aria-expanded": "false",
+    onclick: () => (list.hidden ? open() : close(false)) });
+  const el = h("div", { class: "pk" + (score ? "" : " no-score") }, btn, list);
+  function sync() {
+    ranked.forEach((m, i) => opts[i].setAttribute("aria-selected", String(m.entry_id === cur)));
+    const m = byId[cur];
+    btn.replaceChildren(dot(m), h("span", { class: "sb-name" }, nameOf(m)),
+      score ? h("b", { class: "sb-score", title: "Live score" }, score(m)) : h("span"),
+      h("span", { class: "pk-caret", "aria-hidden": "true" }, "▾"));
+    btn.setAttribute("aria-label", `${nameOf(m)}${score ? `, ${score(m)} points` : ""}. ${label}`);
+  }
+  function open() {
+    list.hidden = false; btn.setAttribute("aria-expanded", "true");
+    (opts.find(o => o.getAttribute("aria-selected") === "true") || opts[0]).focus();
+  }
+  function close(focusBtn) {
+    if (list.hidden) return;
+    list.hidden = true; btn.setAttribute("aria-expanded", "false");
+    if (focusBtn) btn.focus();
+  }
+  document.addEventListener("click", ev => { if (!el.contains(ev.target)) close(false); });
+  el.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") { close(true); return; }
+    if (list.hidden || (ev.key !== "ArrowDown" && ev.key !== "ArrowUp")) return;
+    ev.preventDefault();
+    const i = opts.indexOf(document.activeElement), n = opts.length;
+    opts[((i < 0 ? 0 : i) + (ev.key === "ArrowDown" ? 1 : n - 1)) % n].focus();
+  });
+  sync();
+  el.setActive = id => { cur = id; sync(); }; // when something else picks the manager
+  return el;
+}
 const HSTATUS = { d: "Doubtful", i: "Injured", s: "Suspended", u: "Unavailable", n: "Unavailable" };
 function playerMatches(p) {
   const F = PH.fields, idx = k => F.indexOf(k);
@@ -1278,10 +1319,8 @@ pg = panels.transactions;
 
     const sgHost = h("div", {});
     let sgActive = ranked[0].entry_id;
-    const sgTabs = ranked.map(m => h("button", { type: "button", class: "teamtab", "aria-selected": "false",
-      onclick: () => { sgActive = m.entry_id; paintSuggestions(); } }, dot(m), nameOf(m)));
+    const sgPicker = managerPicker({ active: sgActive, onPick: id => { sgActive = id; paintSuggestions(); } });
     function paintSuggestions() {
-      ranked.forEach((m, i) => sgTabs[i].setAttribute("aria-selected", m.entry_id === sgActive ? "true" : "false"));
       const list = TS.by_entry[sgActive] || [];
       sgHost.textContent = "";
       sgHost.append(list.length ? h("div", { class: "sg-list" }, list.map(suggestion))
@@ -1292,7 +1331,7 @@ pg = panels.transactions;
       null,
       h("details", { class: "info" }, h("summary", {}, `Like-for-like swaps for GW${TS.next_gw}`, h("span", { class: "info-i", "aria-hidden": "true" }, "ⓘ")),
         h("p", { class: "sub" }, `Like-for-like swaps for GW${TS.next_gw}: each team's weakest players against the best available free agents in the same position. Outlook = form (FPL's average points per game over the last 30 days), +1 for each step the next five fixtures are easier than average and −1 for each step harder. Injured and suspended free agents are left out; an unavailable squad player counts as 0. The coloured squares are the next five fixtures' difficulty (1 easiest, 5 hardest).`)),
-      h("div", { class: "teamtabs", role: "tablist" }, sgTabs), sgHost,
+      sgPicker, sgHost,
       h("p", { class: "sub sg-foot" }, h("a", { href: "https://draft.premierleague.com/", target: "_blank", rel: "noopener" }, "Open FPL Draft app ↗"))));
   }
   const rows = ranked.map(m => ({ m, value: PM[m.entry_id].tx_accepted,
@@ -1410,8 +1449,8 @@ pg = panels.players;
   let teamId = ranked[0].entry_id;
   try { const saved = Number(localStorage.getItem("squad-fixtures-team")); if (byId[saved]) teamId = saved; } catch (e) {}
   const host = h("div", {});
-  const tabs = ranked.map(m => h("button", { type: "button", class: "teamtab", "aria-selected": "false",
-    onclick: () => { teamId = m.entry_id; try { localStorage.setItem("squad-fixtures-team", String(teamId)); } catch (e) {} paint(); } }, dot(m), nameOf(m)));
+  const sqPicker = managerPicker({ active: teamId,
+    onPick: id => { teamId = id; try { localStorage.setItem("squad-fixtures-team", String(teamId)); } catch (e) {} paint(); } });
 
   function stripB(squad) {
     const rows = [h("div", { class: "sq-head" }, h("span", {}, ""), Array.from({ length: nCols }, (_, i) => h("span", {}, colName(i).replace("Fixture ", "F"))))];
@@ -1438,14 +1477,13 @@ pg = panels.players;
         ranked.map(m => {
           const vals = Array.from({ length: nCols }, (_, i) => easy(m.entry_id, i));
           return h("button", { type: "button", class: `sq-orow${m.entry_id === teamId ? " sel" : ""}`,
-              onclick: () => { teamId = m.entry_id; try { localStorage.setItem("squad-fixtures-team", String(teamId)); } catch (e) {} paint(); } },
+              onclick: () => { teamId = m.entry_id; sqPicker.setActive(teamId); try { localStorage.setItem("squad-fixtures-team", String(teamId)); } catch (e) {} paint(); } },
             h("span", { class: "who" }, dot(m), h("span", { class: "sq-oname" }, nameOf(m))),
             vals.map(v => h("span", { class: "sq-ocell", style: `background:color-mix(in oklab, var(--fdr-2) ${Math.round((v / max) * 85) + 8}%, var(--wash));color:${v / max > .55 ? "#0b0b0b" : "var(--ink)"}` }, v)),
             h("span", { class: "sq-ocell tot" }, vals.reduce((a, b) => a + b, 0)));
         })));
   }
   function paint() {
-    tabs.forEach((t, i) => t.setAttribute("aria-selected", String(ranked[i].entry_id === teamId)));
     const squad = squadOf(teamId);
     host.textContent = "";
     host.append(overviewC());
@@ -1454,7 +1492,7 @@ pg = panels.players;
   if (FTB.length) {
     pg.append(section("Squad fixtures"));
     pg.append(h("p", { class: "sub" }, "Each player's next five opponents, coloured by FPL difficulty (1 easy – 5 hard); avg under the name, lower is easier. ★ = stronger side."));
-    pg.append(h("div", { class: "teamtabs", role: "tablist" }, tabs), host);
+    pg.append(sqPicker, host);
     paint();
   }
 }
@@ -1495,11 +1533,8 @@ if (gws.length) {
   {
     const teamHost = h("div", {});
     let activeEntryId = ranked[0].entry_id;
-    const tabs = ranked.map(m => h("button", { type: "button", class: "teamtab", "aria-selected": "false",
-      onclick: () => { activeEntryId = m.entry_id; paintTeam(); } }, dot(m), nameOf(m)));
-    const tabBtnByEntry = Object.fromEntries(ranked.map((m, i) => [m.entry_id, tabs[i]]));
+    const scPicker = managerPicker({ active: activeEntryId, onPick: id => { activeEntryId = id; paintTeam(); } });
     function paintTeam() {
-      for (const m of ranked) tabBtnByEntry[m.entry_id].setAttribute("aria-selected", m.entry_id === activeEntryId ? "true" : "false");
       const m = byId[activeEntryId];
       const all = P.scorers_by_manager[activeEntryId] || [];
       teamHost.textContent = "";
@@ -1507,7 +1542,7 @@ if (gws.length) {
         all.length ? scorerTable(all) : emptyMsg("No players have scored yet.")));
     }
     paintTeam();
-    pg.append(h("div", { class: "teamtabs", role: "tablist" }, tabs), teamHost);
+    pg.append(scPicker, teamHost);
   }
   const liveGw = g => (D.live_round && g === D.live_round.gw ? `${g} live` : `${g}`);
   const benchRows = ranked.map(m => {
@@ -1747,42 +1782,11 @@ pg = panels.liveround;
     const teamsById = Object.fromEntries(CR.teams.map(t => [t.entry_id, t]));
     let activeEntryId = ranked[0].entry_id;
     const pitchHost = h("div", {});
-    // Manager picker: one full-width button showing the chosen team and its
-    // live score; tap it for a list of all four (full names, live scores).
+    // Manager picker with each manager's live score.
     const liveScore = m => (teamsById[m.entry_id] || {}).score ?? 0;
-    const tabs = ranked.map(m => h("button", { type: "button", class: "teamtab sb-tab", role: "option", "aria-selected": "false",
-      onclick: () => { activeEntryId = m.entry_id; paintPitch(); closePicker(true); } },
-      dot(m), h("span", { class: "sb-name" }, nameOf(m)), h("b", { class: "sb-score" }, liveScore(m))));
-    const pkList = h("div", { class: "pk-list", role: "listbox", "aria-label": "Choose a manager", hidden: true }, tabs);
-    const pkBtn = h("button", { type: "button", class: "pk-btn", "aria-haspopup": "listbox", "aria-expanded": "false",
-      onclick: () => (pkList.hidden ? openPicker() : closePicker(false)) });
-    const picker = h("div", { class: "pk" }, pkBtn, pkList);
-    function openPicker() {
-      pkList.hidden = false; pkBtn.setAttribute("aria-expanded", "true");
-      (tabs.find(t => t.getAttribute("aria-selected") === "true") || tabs[0]).focus();
-    }
-    function closePicker(focusBtn) {
-      if (pkList.hidden) return;
-      pkList.hidden = true; pkBtn.setAttribute("aria-expanded", "false");
-      if (focusBtn) pkBtn.focus();
-    }
-    // Close on a tap outside or Escape; arrow keys move through the list.
-    document.addEventListener("click", ev => { if (!picker.contains(ev.target)) closePicker(false); });
-    picker.addEventListener("keydown", ev => {
-      if (ev.key === "Escape") { closePicker(true); return; }
-      if (pkList.hidden || (ev.key !== "ArrowDown" && ev.key !== "ArrowUp")) return;
-      ev.preventDefault();
-      const i = tabs.indexOf(document.activeElement), n = tabs.length;
-      tabs[((i < 0 ? 0 : i) + (ev.key === "ArrowDown" ? 1 : n - 1)) % n].focus();
-    });
-    const tabBtnByEntry = Object.fromEntries(ranked.map((m, i) => [m.entry_id, tabs[i]]));
+    const picker = managerPicker({ active: activeEntryId, score: liveScore, onPick: id => { activeEntryId = id; paintPitch(); } });
 
     function paintPitch() {
-      for (const m of ranked) tabBtnByEntry[m.entry_id].setAttribute("aria-selected", m.entry_id === activeEntryId ? "true" : "false");
-      const am = byId[activeEntryId];
-      pkBtn.replaceChildren(dot(am), h("span", { class: "sb-name" }, nameOf(am)), h("b", { class: "sb-score", title: "Live score" }, liveScore(am)),
-        h("span", { class: "pk-caret", "aria-hidden": "true" }, "▾"));
-      pkBtn.setAttribute("aria-label", `${nameOf(am)}, ${liveScore(am)} points. Choose another manager`);
       const t = teamsById[activeEntryId];
       pitchHost.textContent = "";
       if (!t || (!t.xi.length && !t.bench.length)) {
