@@ -1191,7 +1191,7 @@ function pushInfo(title, text, extra) {
 }
 async function onPushTap() {
   if (isIOS && !isInstalled) {
-    return pushInfo("Install the app first", "On iPhone, notifications only work in the installed app. Tap Share, then \u201cAdd to Home Screen\u201d, open Draft Dash from your Home Screen and tap the bell there.");
+    return pushInfo("Install the app first", "On iPhone, notifications only work in the installed app. Tap Share, then \u201cAdd to Home Screen\u201d, open FPL Draft from your Home Screen and tap the bell there.");
   }
   if (!pushSupported) return pushInfo("Not available here", "This browser can't receive notifications.");
   try {
@@ -1202,7 +1202,7 @@ async function onPushTap() {
           await OneSignal.User.PushSubscription.optOut(); setPushState(false); closeModal(); } }, "Turn off"));
     }
     if (Notification.permission === "denied") {
-      return pushInfo("Notifications are blocked", "Allow notifications for Draft Dash in your phone's Settings, then tap the bell again.");
+      return pushInfo("Notifications are blocked", "Allow notifications for FPL Draft in your phone's Settings, then tap the bell again.");
     }
     await OneSignal.Notifications.requestPermission();
     await OneSignal.User.PushSubscription.optIn();
