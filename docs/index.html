@@ -109,7 +109,6 @@ button.ghost:hover { background: var(--wash); }
     linear-gradient(to right, rgba(0,0,0,.16), transparent) left / 10px 100% no-repeat scroll,
     linear-gradient(to left, rgba(0,0,0,.16), transparent) right / 10px 100% no-repeat scroll;
 }
-.foot .tbl-wrap { --tbl-bg: var(--page); }
 table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
 th, td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--grid); }
 th { color: var(--ink-2); font-weight: 600; font-size: 12.5px; }
@@ -392,8 +391,6 @@ tr.sq-zero td { color: var(--muted); }
 .bd-row.total .bd-lbl, .bd-row.total .bd-pts { color: var(--ink); font-weight: 800; }
 .bd-foot { margin: 8px 0 0; }
 
-.foot { margin-top: 40px; color: var(--ink-2); font-size: 12.5px; }
-.foot p { margin: 4px 0; }
 .empty { color: var(--ink-2); font-size: 13.5px; padding: 8px 0; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .filters select, .filters input {
@@ -712,6 +709,15 @@ tr.owned td:first-child { box-shadow: inset 3px 0 0 var(--good); }
   border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; width: 100%; min-width: 0; }
 .fb-panel .sort-menu { display: block !important; }
 .fb-panel .check-row { margin: 0; }
+
+/* About pop-up */
+.modal-card.about .about-sec { border-top: 1px solid var(--grid); padding: 12px 0 4px; margin-top: 12px; }
+.modal-card.about h4 { margin: 0 0 6px; font-size: 15px; font-weight: 800; }
+.modal-card.about p { margin: 6px 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.modal-card.about details summary { font-size: 13px; color: var(--ink-2); cursor: pointer; padding: 6px 0; }
+.about-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-right: 4px; }
+.about-pill.ok { background: color-mix(in oklab, var(--good) 16%, transparent); color: var(--good); }
+.about-pill.bad { background: color-mix(in oklab, var(--bad) 14%, transparent); color: var(--bad); }
 </style>
 </head>
 <body>
@@ -1123,7 +1129,9 @@ const ICONS = {
   fixtures: ["M4 6h16v15H4z", "M4 10.5h16", "M8.5 3v5", "M15.5 3v5"],
   players: ["M15 15l5 5", "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z"],
   theme: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"],
+  info: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 11v5.5", "M12 7.6v.1"],
 };
+
 const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 function icon(name) {
   const svg = mk(SVGNS, "svg", { viewBox: "0 0 24 24", width: 24, height: 24, "aria-hidden": "true", class: `ic ic-${name}` });
@@ -1142,12 +1150,13 @@ app.append(h("header", { class: "top" },
     h("p", { class: "sub" }, meta.current_gw && !meta.current_gw_finished ? `GW${meta.current_gw} live`
       : lastFin ? `After GW${lastFin}` : "No gameweek finished yet", genText ? ` · updated ${genText}` : "")),
   h("div", { class: "hdr-actions" },
+    h("button", { class: "ghost icon-btn", type: "button", onclick: () => openAbout(), "aria-label": "About this app", title: "About" }, icon("info")),
     h("button", { class: "ghost icon-btn", type: "button", onclick: toggleTheme, "aria-label": "Switch light/dark", title: "Light / dark" }, icon("theme")))));
 
 if (meta.demo) app.append(h("div", { class: "banner" }, h("strong", {}, "Demo data. "),
   "These numbers are invented so you can preview the dashboard. Run ", h("code", {}, "python3 update.py"), " to load your league."));
 if (!D.checks.all_ok) app.append(h("div", { class: "banner" }, h("strong", {}, "Heads up: "),
-  "some calculated scores do not match the site's own standings. See “Data checks” at the bottom."));
+  "some calculated scores do not match the site's own standings. See “Data checks” under ⓘ at the top."));
 
 /* modal (shared by every tab; lives outside the panels so it shows from any of them) */
 const modalBackdrop = h("div", { class: "modal-backdrop", hidden: true,
@@ -2520,13 +2529,15 @@ pg = panels.fixtures;
   }
 }
 
-/* footer + checks */
+/* about */
+/* About pop-up (ⓘ in the header): data source and freshness, the data
+   checks, and how the numbers work -- once, instead of a footer on every page. */
 const chk = D.checks;
-const foot = h("div", { class: "foot" }, h("details", {}, h("summary", {}, "How it works"),
+const howItWorks = [
   h("p", {}, "While a match is live, or finished but waiting for FPL to confirm bonus, the top three BPS scores in that match get provisional bonus (3, 2 and 1; ties share the higher award and push the next player down). It counts in player points, live scores and standings straight away, shown striped or marked \"prov.\", and is replaced by the official bonus once FPL adds it."),
   h("p", {}, "A round score is the total of a manager's starting XI after automatic substitutions. Standings and total points update live while a gameweek is in progress; rounds won and records only count once it finishes. Ties for the top score count as a win for every tied manager. Transactions count accepted moves only."),
-  h("p", {}, "Data comes from the public FPL Draft API, which is unofficial and can change without notice.")));
-const dl = h("details", {}, h("summary", {}, chk.all_ok ? "Data checks: all passed" : "Data checks: please review"));
+];
+const dl = h("details", {}, h("summary", {}, "Show the comparison"));
 const matchLabel = m => m === "through_finished_plus_live_unsubbed" ? "Match (site's live round isn't subbed yet)"
   : m === "through_current_before_provisional_bonus" ? "Match (site hasn't added provisional bonus yet)"
   : m ? "Match" : "DIFFERENT";
@@ -2537,8 +2548,23 @@ dl.append(h("div", { class: "tbl-wrap" }, h("table", {}, h("thead", {}, h("tr", 
   h("tbody", {}, chkRows))));
 if (chk.lineup_vs_official_mismatches.length) dl.append(h("p", { class: "sub" }, `${chk.lineup_vs_official_mismatches.length} lineup(s) where calculated and official round points differ.`));
 if (chk.missing_lineups.length) dl.append(h("p", { class: "sub" }, `${chk.missing_lineups.length} lineup file(s) missing.`));
-foot.append(dl);
-app.append(foot, modalBackdrop);
+app.append(modalBackdrop);
+function openAbout() {
+  modalCard.className = "modal-card about"; modalCard.textContent = "";
+  modalCard.append(
+    h("button", { type: "button", class: "ghost", style: "float:right", onclick: closeModal }, "Close"),
+    h("h3", { class: "mx-title" }, "About"),
+    h("p", { class: "sub" }, `${meta.league_name} · FPL Draft dashboard`),
+    h("div", { class: "about-sec" }, h("h4", {}, "Data"),
+      h("p", {}, `Last updated ${genText || "–"}. Every few minutes while matches are on, a few times a day otherwise. Reopening the app loads the newest data.`),
+      h("p", {}, "From the public FPL Draft API, which is unofficial and can change without notice.")),
+    h("div", { class: "about-sec" }, h("h4", {}, "Data checks"),
+      h("p", {}, h("span", { class: `about-pill ${chk.all_ok ? "ok" : "bad"}` }, chk.all_ok ? "✓ All passed" : "Please review"),
+        " Our calculated totals are compared with FPL's own standings after every update."),
+      dl),
+    h("div", { class: "about-sec" }, h("h4", {}, "How the numbers work"), howItWorks));
+  modalBackdrop.hidden = false; modalCard.scrollTop = 0;
+}
 autoSortAll(document);
 document.title = meta.league_name + " · FPL Draft";
 
