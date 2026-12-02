@@ -2,7 +2,7 @@
 <html lang="en" data-skin="matchday">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>FPL Draft Dashboard</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/favicon.ico" sizes="any">
@@ -45,7 +45,8 @@
   --rs-lo: #96524c; --rs-hi: #4f8a5c;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; touch-action: pan-x pan-y; } /* no double-tap or pinch zoom */
+input, select, textarea { font-size: max(16px, 1em); } /* iOS zooms in on fields under 16px */
 body {
   margin: 0; background: var(--page); color: var(--ink);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -746,6 +747,16 @@ const col = m => `var(--series-${(m.color % 8) + 1})`;
 const dot = m => h("span", { class: "dot", style: `background:${col(m)}` });
 const fdrColor = d => `var(--fdr-${d})`;
 const fdrInk = d => (d === 2 || d === 3) ? "var(--h-ink-light)" : "var(--h-ink-dark)";
+
+/* ---------- no zoom ----------
+   The app is laid out for the screen, so zooming is switched off: the
+   viewport tag (maximum-scale=1, user-scalable=no) and touch-action cover
+   Android (touch-action also stops double-tap zoom on iOS, without
+   delaying quick repeated taps); iOS Safari ignores the tag for pinches,
+   so its gesture events and two-finger moves are cancelled too. */
+document.addEventListener("gesturestart", ev => ev.preventDefault());
+document.addEventListener("gesturechange", ev => ev.preventDefault());
+document.addEventListener("touchmove", ev => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
 
 /* ---------- theme toggle ---------- */
 function applyTheme(t) { if (t) document.documentElement.setAttribute("data-theme", t); }
