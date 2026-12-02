@@ -528,11 +528,22 @@ header.top .icon-btn { width: 44px; height: 44px; padding: 0; display: grid; pla
 .nav-btn[aria-current="page"] { color: #fff; }
 .nav-btn[aria-current="page"] .ic { background: rgba(0,255,135,.18); color: var(--neon, #00ff87); }
 .nav-btn:focus-visible { outline: 2px solid var(--neon, #00ff87); outline-offset: -4px; border-radius: 12px; }
-/* wider screens: a floating dock instead of a full-width bar */
-@media (min-width: 720px) {
-  .section-nav { left: 50%; right: auto; width: 520px; transform: translateX(-50%); bottom: 16px; border-radius: 20px; padding: 4px 8px; }
-}
+
 .seg-host { position: sticky; top: 0; z-index: 9; background: var(--page); margin: 0 -16px; padding: 0 16px; }
+/* computers and tablets (720px and wider): the five sections as tabs in a
+   bar along the top, right under the header, sticking when you scroll;
+   phones keep the bar at the bottom of the screen */
+@media (min-width: 720px) {
+  .section-nav { position: sticky; top: 0; left: auto; right: auto; bottom: auto; width: auto; transform: none; display: flex; gap: 2px;
+    margin: 0 -16px; padding: 0 12px; border-radius: 0; box-shadow: 0 6px 16px -10px rgba(55,0,60,.6); }
+  .nav-btn { flex-direction: row; gap: 10px; font-size: 15px; font-weight: 650; min-height: 56px; padding: 0 18px; border-bottom: 3px solid transparent; }
+  .nav-btn .ic { padding: 0; background: none !important; width: 22px; height: 22px; }
+  .nav-btn[aria-current="page"] { border-bottom-color: var(--neon, #00ff87); }
+  .nav-btn:focus-visible { outline-offset: -6px; }
+  .seg-host { top: 59px; }
+  .wrap { padding-bottom: 48px; }
+  .fresh-pill { bottom: 24px; }
+}
 /* two-way switch inside a section */
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: color-mix(in oklab, var(--brand) 9%, var(--page)); border-radius: 13px; padding: 3px; margin: 12px 0 4px; }
 .seg button { border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 650; color: var(--ink-2); padding: 9px 6px; min-height: 40px; border-radius: 10px; cursor: pointer; }
@@ -1379,7 +1390,10 @@ function select(id, setHash, scroll = true) {
   if (changed && scroll && window.scrollY > anchor.offsetTop) window.scrollTo({ top: anchor.offsetTop });
 }
 window.addEventListener("hashchange", () => select(location.hash.slice(1), false));
-app.append(anchor, segHost, ...PAGES.map(([id]) => panels[id]), sectionNav);
+// The bar sits right after the header in the page (on a computer it shows
+// there or as a sidebar); on a phone it's fixed to the bottom of the screen.
+app.append(sectionNav, anchor, segHost, ...PAGES.map(([id]) => panels[id]));
+
 select(location.hash.slice(1) || "overview", false, false);
 let pg = panels.overview;
 

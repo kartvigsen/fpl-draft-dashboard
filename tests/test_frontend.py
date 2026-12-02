@@ -1014,3 +1014,25 @@ class AppIconTest(unittest.TestCase):
         self.assertEqual(m["short_name"], "FPL Draft")
         self.assertIn('<meta name="apple-mobile-web-app-title" content="FPL Draft">', HTML)
         self.assertEqual(m["background_color"], "#26002b")
+
+
+class TopBarOnComputersTest(unittest.TestCase):
+    """Phones keep the bottom bar; from 720px wide the sections are tabs in
+    a sticky bar along the top, right under the header."""
+
+    def test_bar_follows_the_header_in_the_page(self):
+        self.assertIn("app.append(sectionNav, anchor, segHost, ...PAGES.map(([id]) => panels[id]));", HTML)
+
+    def test_wide_screens_get_a_sticky_top_bar(self):
+        css = HTML[HTML.index("@media (min-width: 720px) {\n  .section-nav { position: sticky; top: 0;"):]
+        self.assertIn(".nav-btn[aria-current=\"page\"] { border-bottom-color: var(--neon, #00ff87); }", css)
+        self.assertIn(".seg-host { top: 59px; }", css)
+        self.assertNotIn("translateX(-50%); bottom: 16px; border-radius: 20px", HTML)  # old floating dock
+        self.assertNotIn("data-desk", HTML)
+
+
+class StylesheetBalancedTest(unittest.TestCase):
+    def test_style_block_braces_balance(self):
+        # a stray "}" silently drops the next CSS rule
+        css = HTML[HTML.index("<style>"):HTML.index("</style>")]
+        self.assertEqual(css.count("{"), css.count("}"))
