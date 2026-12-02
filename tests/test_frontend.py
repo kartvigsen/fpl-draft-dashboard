@@ -1036,3 +1036,36 @@ class StylesheetBalancedTest(unittest.TestCase):
         # a stray "}" silently drops the next CSS rule
         css = HTML[HTML.index("<style>"):HTML.index("</style>")]
         self.assertEqual(css.count("{"), css.count("}"))
+
+
+class PlayerNextMatchesTest(unittest.TestCase):
+    """The player pop-up shows his club's next five matches (GW, opponent,
+    H/A, difficulty colour, day and kick-off), with missed ones marked."""
+
+    def test_next_matches_in_the_pop_up(self):
+        self.assertIn("function nextMatches(p) {", HTML)
+        self.assertIn('return h("div", { class: "ph-next" }, h("h4", {}, "Next matches"),', HTML)
+        self.assertIn("availabilityBox(p),\n    nextMatches(p),", HTML)
+        fn = HTML[HTML.index("function nextMatches(p) {"):HTML.index("function nextMatches(p) {") + 1800]
+        self.assertIn("const av = fixtureAvail(p, f, i);", fn)
+        self.assertIn('h("span", { class: "ph-next-when" }, when(f), h("br"), time(f))', fn)
+
+    def test_injury_box_no_longer_repeats_the_fixtures(self):
+        fn = HTML[HTML.index("function availabilityBox(p) {"):HTML.index("function nextMatches(p) {")]
+        self.assertNotIn("fixtures_by_team", fn)
+
+
+class RankBracketPlayersTest(unittest.TestCase):
+    """Squad by overall rank bracket: hover a number (computer) for the
+    players in it; tap or click for a pop-up listing them."""
+
+    def test_hover_card_and_tap_pop_up(self):
+        self.assertIn('const inCell = (m, lo, hi) => byRank.slice(lo - 1, hi).filter(p => p.owner_entry_id === m.entry_id);', HTML)
+        self.assertIn('const canHover = matchMedia("(hover: hover)").matches;', HTML)
+        self.assertIn('cell.addEventListener("pointerenter", () => {', HTML)
+        self.assertIn('cell.addEventListener("click", open);', HTML)
+        self.assertIn('h("th", {}, "#"), h("th", { class: "l" }, "Player"), h("th", {}, "Pts")', HTML)
+
+    def test_cells_are_keyboard_reachable(self):
+        self.assertIn('cell.setAttribute("role", "button"); cell.tabIndex = 0;', HTML)
+        self.assertIn('if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); }', HTML)

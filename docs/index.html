@@ -663,8 +663,11 @@ tr.owned td:first-child { box-shadow: inset 3px 0 0 var(--good); }
 .ph-avail-head { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-size: 13px; color: var(--ink-2); }
 .ph-avail-head b { color: var(--flag-bad, #b3123f); font-size: 14px; }
 .ph-avail.warn .ph-avail-head b { color: var(--flag-warn, #7a5200); }
-.ph-avail-fx { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
-.ph-avail-fx > div { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; }
+.ph-next { margin: 0 0 14px; }
+.ph-next h4 { margin: 0 0 6px; font-size: 13px; font-weight: 800; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+.ph-next-fx { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 460px; }
+.ph-next-when { font-size: 11px; line-height: 1.3; color: var(--muted); text-align: center; }
+.ph-next-fx > div { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; }
 .ph-avail-gw { font-size: 11px; color: var(--muted); text-align: center; }
 /* fixtures a player will miss: grey stripes, opponent crossed out, red
    "OUT"; "?" when the return date is unknown; amber outline for a doubt */
@@ -729,6 +732,15 @@ tr.owned td:first-child { box-shadow: inset 3px 0 0 var(--good); }
 .about-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-right: 4px; }
 .about-pill.ok { background: color-mix(in oklab, var(--good) 16%, transparent); color: var(--good); }
 .about-pill.bad { background: color-mix(in oklab, var(--bad) 14%, transparent); color: var(--bad); }
+
+/* rank brackets: hover card and tap-to-list */
+.br-host { position: relative; }
+.br-cell { cursor: pointer; transition: transform .1s, box-shadow .1s; }
+.br-cell:hover, .br-cell:focus-visible { box-shadow: 0 0 0 2px var(--neon, #00ff87); outline: none; }
+.br-tip { min-width: 180px; }
+.br-tip .br-row { display: flex; justify-content: space-between; gap: 12px; padding: 1px 0; color: var(--ink); }
+.br-tip .br-row b { font-variant-numeric: tabular-nums; }
+.br-tbl td.br-rk { color: var(--muted); width: 36px; text-align: left; }
 </style>
 </head>
 <body>
@@ -1264,17 +1276,28 @@ function availabilityBox(p) {
   const head = warn ? `${p.chance != null ? p.chance + "% chance of playing" : "Doubtful"}`
     : p.back ? `${AV_STATUS[p.status] || "Out"} · back ${backText(p)}`
     : p.status === "u" ? AV_STATUS.u : `${AV_STATUS[p.status]} · return date unknown`;
-  const fx = p.status === "u" ? [] : ((D.fixtures_by_team || []).find(t => t.short_name === p.club) || {}).fixtures || [];
   return h("div", { class: `ph-avail ${warn ? "warn" : "bad"}` },
-    h("div", { class: "ph-avail-head" }, h("b", {}, head), p.news ? h("span", {}, p.news) : null),
-    fx.length ? h("div", { class: "ph-avail-fx" }, fx.map((f, i) => {
+    h("div", { class: "ph-avail-head" }, h("b", {}, head), p.news ? h("span", {}, p.news) : null));
+}
+// Player pop-up: his club's next five matches -- gameweek, day and kick-off,
+// opponent with H/A, coloured by FPL difficulty (★ when his club is the
+// stronger side); ones he'll miss through injury or suspension are marked.
+function nextMatches(p) {
+  if (p.status === "u") return "";
+  const fx = ((D.fixtures_by_team || []).find(t => t.short_name === p.club) || {}).fixtures || [];
+  if (!fx.length) return "";
+  const when = f => f.kickoff ? new Date(f.kickoff).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "TBC";
+  const time = f => f.kickoff ? new Date(f.kickoff).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  return h("div", { class: "ph-next" }, h("h4", {}, "Next matches"),
+    h("div", { class: "ph-next-fx" }, fx.map((f, i) => {
       const av = fixtureAvail(p, f, i);
       return h("div", {}, h("span", { class: "ph-avail-gw" }, f.gw ? `GW${f.gw}` : ""),
         h("span", { class: `sqx${av ? " av-" + av : ""}`, style: `background:${fdrColor(f.difficulty)};color:${fdrInk(f.difficulty)}`,
-          title: `${f.home ? "Home" : "Away"} vs ${f.opponent}${availNote(p, av)}` },
-          h("span", { class: "sqx-opp" }, f.opponent), h("small", {}, av === "out" ? "OUT" : f.home ? "H" : "A"),
-          av === "unknown" ? h("i", { class: "av-badge unk", "aria-hidden": "true" }, "?") : null));
-    })) : null);
+          title: `${f.home ? "Home" : "Away"} vs ${f.opponent}${f.difficulty ? `, difficulty ${f.difficulty}/5` : ""}${availNote(p, av)}` },
+          h("span", { class: "sqx-opp" }, f.opponent), h("small", {}, av === "out" ? "OUT" : `${f.favourite === true ? "★ " : ""}${f.home ? "H" : "A"}`),
+          av === "unknown" ? h("i", { class: "av-badge unk", "aria-hidden": "true" }, "?") : null),
+        h("span", { class: "ph-next-when" }, when(f), h("br"), time(f)));
+    })));
 }
 function playerMatches(p) {
   const F = PH.fields, idx = k => F.indexOf(k);
@@ -1337,6 +1360,7 @@ function openPlayerHistory(pOrId) {
     h("h3", { class: "mx-title", style: "clear:left" }, p.name),
     h("p", { class: "sub ph-meta" }, `${p.club} · ${p.pos} · `, owner),
     availabilityBox(p),
+    nextMatches(p),
     h("div", { class: "ph-tiles" }, tile("Pts", fmt(p.total_points)), tile("Min", fmt(p.minutes)), tile("G", fmt(p.goals_scored)),
       tile("A", fmt(p.assists)), tile("CS", fmt(p.clean_sheets)), gk ? tile("Saves", fmt(p.saves)) : tile("DC", fmt(p.defensive_contribution)), tile("B", fmt(p.bonus))),
     rows.length ? h("div", { class: "tbl-wrap" }, h("table", { class: "mx-tbl sq-tbl ph-tbl" },
@@ -2325,13 +2349,58 @@ pg = panels.allplayers;
     const counts = ranked.map(m => RANK_BRACKETS.map(([lo, hi]) =>
       byRank.slice(lo - 1, hi).filter(p => p.owner_entry_id === m.entry_id).length));
     const maxCell = Math.max(1, ...counts.flat());
-    const rows = RANK_BRACKETS.map(([, , label], bi) => h("tr", {}, h("td", { class: "l" }, label),
-      ranked.map((m, mi) => heatCell(counts[mi][bi], maxCell,
-        `${nameOf(m)}, rank ${label}: ${counts[mi][bi]} player${counts[mi][bi] === 1 ? "" : "s"}`))));
-    pg.append(section("Squad by overall rank bracket"), card(null, `Each squad by season-points rank among all ${AP.length} players.`,
-      h("div", { class: "tbl-wrap" }, h("table", { class: "heat" },
+    // Which players fill a cell: hover on a computer shows them in a small
+    // card; a tap or click opens a pop-up listing them (rank, name, club,
+    // position, points), each name opening that player's season.
+    const rankOf = new Map(byRank.map((p, i) => [p.id, i + 1]));
+    const inCell = (m, lo, hi) => byRank.slice(lo - 1, hi).filter(p => p.owner_entry_id === m.entry_id);
+    const brTip = h("div", { class: "tip br-tip", style: "display:none", role: "status" });
+    const openBracket = (m, lo, hi, label) => {
+      const list = inCell(m, lo, hi);
+      modalCard.className = "modal-card"; modalCard.textContent = "";
+      modalCard.append(h("button", { type: "button", class: "ghost", style: "float:right", onclick: closeModal }, "Close"),
+        h("h3", { class: "mx-title" }, h("span", { class: "who" }, dot(m), nameOf(m))),
+        h("p", { class: "sub" }, `Rank ${label} of all ${AP.length} players by season points · ${list.length} player${list.length === 1 ? "" : "s"}`),
+        list.length ? h("div", { class: "tbl-wrap" }, h("table", { class: "mx-tbl br-tbl" },
+          h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", { class: "l" }, "Player"), h("th", {}, "Pts"))),
+          h("tbody", {}, list.map(p => h("tr", {}, h("td", { class: "num br-rk" }, rankOf.get(p.id)),
+            h("td", { class: "l" }, playerLink(p), h("span", { class: "pos" }, p.pos), h("span", { class: "meta" }, ` ${p.club}`)),
+            h("td", { class: "num win" }, fmt(p.total_points)))))))
+          : emptyMsg("No players from this squad in this bracket."));
+      modalBackdrop.hidden = false;
+    };
+    const canHover = matchMedia("(hover: hover)").matches;
+    const bracketCell = (m, mi, bi, lo, hi, label) => {
+      const td = heatCell(counts[mi][bi], maxCell, null);
+      const cell = td.firstChild;
+      cell.removeAttribute("title");
+      if (!counts[mi][bi]) return td;
+      cell.classList.add("br-cell");
+      cell.setAttribute("role", "button"); cell.tabIndex = 0;
+      cell.setAttribute("aria-label", `${nameOf(m)}, rank ${label}: ${counts[mi][bi]} player${counts[mi][bi] === 1 ? "" : "s"}. Show them`);
+      const open = () => { brTip.style.display = "none"; openBracket(m, lo, hi, label); };
+      cell.addEventListener("click", open);
+      cell.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } });
+      if (canHover) {
+        cell.addEventListener("pointerenter", () => {
+          brTip.replaceChildren(h("div", { class: "t" }, `${nameOf(m)} · rank ${label}`),
+            ...inCell(m, lo, hi).map(p => h("div", { class: "br-row" }, h("span", {}, `${rankOf.get(p.id)}. ${p.name}`), h("b", {}, fmt(p.total_points)))));
+          brTip.style.display = "block";
+          const host = brTip.parentElement.getBoundingClientRect(), r = cell.getBoundingClientRect();
+          let left = r.left - host.left + r.width / 2 - brTip.offsetWidth / 2;
+          left = Math.max(0, Math.min(left, host.width - brTip.offsetWidth));
+          brTip.style.left = left + "px"; brTip.style.top = (r.bottom - host.top + 6) + "px";
+        });
+        cell.addEventListener("pointerleave", () => { brTip.style.display = "none"; });
+      }
+      return td;
+    };
+    const rows = RANK_BRACKETS.map(([lo, hi, label], bi) => h("tr", {}, h("td", { class: "l" }, label),
+      ranked.map((m, mi) => bracketCell(m, mi, bi, lo, hi, label))));
+    pg.append(section("Squad by overall rank bracket"), card(null, `Each squad by season-points rank among all ${AP.length} players. ${canHover ? "Hover or click" : "Tap"} a number to see the players.`,
+      h("div", { class: "br-host" }, h("div", { class: "tbl-wrap" }, h("table", { class: "heat" },
         h("thead", {}, h("tr", {}, h("th", { class: "l" }, "Rank"), ranked.map(m => h("th", {}, mgrHead(m))))),
-        h("tbody", {}, rows)))));
+        h("tbody", {}, rows))), brTip)));
   }
   pg.append(section("Every Premier League player"), card(null, null,
     filterBar({ search: nameInput, selects: [ownerSel, posSel, clubSel], sort: apSort,
