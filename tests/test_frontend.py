@@ -58,10 +58,9 @@ class FrontendMarkupTest(unittest.TestCase):
         # Wide tables (heatmap, all moves, all players, ...) overflow on
         # narrow screens; a scroll-shadow hints there's more off-screen
         # without needing JS, matched to whatever background the table
-        # wrapper sits on (surface by default, page in the footer).
+        # wrapper sits on (the card surface).
         self.assertIn(".tbl-wrap {", HTML)
         self.assertIn("--tbl-bg: var(--surface);", HTML)
-        self.assertIn(".foot .tbl-wrap { --tbl-bg: var(--page); }", HTML)
         self.assertIn("no-repeat local", HTML)
         self.assertIn("no-repeat scroll", HTML)
 
@@ -211,7 +210,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn("included.filter(Boolean).length <= 1", HTML)
 
     def test_fixtures_team_opens_its_squad_sorted_by_points(self):
-        panel = HTML[HTML.index("/* fixtures */"):HTML.index("/* footer + checks */")]
+        panel = HTML[HTML.index("/* fixtures */"):HTML.index("/* about */")]
         self.assertIn('class: "club-btn", onclick: () => openClub(t)', panel)
         self.assertIn("p.club === t.short_name", panel)
         self.assertIn('let cols = SQUAD_COLS, sorter = makeSortHeader(cols, "pts", -1);', panel)
@@ -223,7 +222,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn("sg-flag", panel)                             # injury/doubt pill
 
     def test_club_squad_has_keeper_saves_and_hides_zero_minute_players(self):
-        panel = HTML[HTML.index("/* fixtures */"):HTML.index("/* footer + checks */")]
+        panel = HTML[HTML.index("/* fixtures */"):HTML.index("/* about */")]
         self.assertIn('const SAVES_COL = { key: "sv", label: "Saves"', panel)
         self.assertIn('pos === "GKP" ? [...SQUAD_COLS, SAVES_COL] : SQUAD_COLS', panel)
         # Changing the column set keeps the current sort unless its column is gone.
@@ -279,7 +278,7 @@ class HomeScreenInstallTest(unittest.TestCase):
     def test_modal_is_shared_and_lives_outside_the_tab_panels(self):
         # A modal inside a hidden panel can't show, so it's appended to the
         # page itself and reused by the Live round and Fixtures tabs.
-        self.assertIn("app.append(foot, modalBackdrop);", HTML)
+        self.assertIn("app.append(modalBackdrop);", HTML)
         self.assertEqual(HTML.count('const modalBackdrop = h("div"'), 1)
         self.assertLess(HTML.index('const modalBackdrop = h("div"'), HTML.index("const GROUPS ="))
 
@@ -545,7 +544,6 @@ class HomeScreenInstallTest(unittest.TestCase):
             self.assertNotIn(gone, HTML)
 
     def test_slim_layout_keeps_explanations_behind_a_tap(self):
-        self.assertIn('h("details", {}, h("summary", {}, "How it works")', HTML)
         self.assertIn('h("li", {}, "★ stronger side")', HTML)
         self.assertIn('"▲ top score · ▼ lowest score"', HTML)
 
@@ -599,7 +597,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn("border-radius: 999px", HTML)
 
     def test_all_players_columns_are_sortable(self):
-        header = HTML[HTML.index("/* all players */"):HTML.index("/* footer + checks */")]
+        header = HTML[HTML.index("/* all players */"):HTML.index("/* about */")]
         self.assertIn("makeSortHeader(COLS", header)
         self.assertIn("sorter.row(render)", header)
 
@@ -644,10 +642,11 @@ class HomeScreenInstallTest(unittest.TestCase):
         for needle in ("Feedback", "feedback", "openFeedbackIssue", "activeTabLabel"):
             self.assertNotIn(needle, HTML)
 
-    def test_header_only_has_the_theme_toggle(self):
+    def test_header_has_the_about_and_theme_buttons(self):
         header = re.search(r'app\.append\(h\("header".*?\)\)\);', HTML, re.S).group(0)
         self.assertIn("toggleTheme", header)
-        self.assertEqual(header.count('h("button"'), 1)
+        self.assertIn("openAbout()", header)
+        self.assertEqual(header.count('h("button"'), 2)
 
     def test_trends_charts_extend_to_the_live_round(self):
         self.assertIn("const trendGws = D.live_round ? [...gws, D.live_round.gw] : gws;", HTML)
@@ -975,3 +974,18 @@ class NoZoomTest(unittest.TestCase):
 
     def test_fields_never_trigger_focus_zoom(self):
         self.assertIn("input, select, textarea { font-size: max(16px, 1em); }", HTML)
+
+
+class AboutPopUpTest(unittest.TestCase):
+    """How it works and the data checks live once in an About pop-up
+    behind ⓘ in the header, not in a footer on every page."""
+
+    def test_about_pop_up_has_data_checks_and_how_it_works(self):
+        fn = HTML[HTML.index("function openAbout() {"):HTML.index("function openAbout() {") + 1600]
+        for needle in ('h("h4", {}, "Data")', 'h("h4", {}, "Data checks")', 'h("h4", {}, "How the numbers work"), howItWorks', '"✓ All passed"'):
+            self.assertIn(needle, fn)
+
+    def test_no_footer_any_more(self):
+        self.assertNotIn('const foot = h("div", { class: "foot" }', HTML)
+        self.assertNotIn("ABOUT", HTML)
+        self.assertIn("See “Data checks” under ⓘ at the top.", HTML)

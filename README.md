@@ -26,7 +26,7 @@ The dashboard has seven tabs: Overview, Live round, Rounds, Team info, Transacti
 
 Your league scores on total points, so the API has no per-round scores. The dashboard adds up each manager's starting XI (after automatic substitutions) from the official live player points.
 
-At the bottom of the page, open **Data checks**. It compares the calculated totals with the site's own standings. The first time you run it, check that:
+Tap **ⓘ** at the top of the page and look under **Data checks** ("Show the comparison" opens the table). It compares the calculated totals with the site's own standings. The first time you run it, check that:
 
 1. The Data checks say all passed. The script also prints this in the terminal.
 2. A round score you remember from the site (for example a gameweek you won) matches.
@@ -77,7 +77,7 @@ To stop it, disable the job in the scheduler, or delete the token in GitHub; a d
 
 **Add to Home Screen:** the site is installable as an app icon on phones (`docs/manifest.json`, `docs/icons/`, `docs/sw.js`). On iOS, open the site in Safari and use Share → "Add to Home Screen"; on Android/Chrome, use the browser menu's "Install app" / "Add to Home screen". It opens without browser chrome and uses the site's blue bar-chart icon.
 
-**Compact layout:** the page keeps explanatory text to a minimum: charts and tables carry no subtitles, line charts name the teams inside the chart instead of in a separate legend, and "How it works" at the bottom of the page opens on tap. The All players table also shows the top 20 first, with "Show all" to expand.
+**Compact layout:** the page keeps explanatory text to a minimum: charts and tables carry no subtitles, line charts name the teams inside the chart instead of in a separate legend, and "How the numbers work" sits in the About pop-up (ⓘ in the header) instead of a footer on every page. The All players table also shows the top 20 first, with "Show all" to expand.
 
 ## Rules used
 
@@ -208,6 +208,10 @@ On the Table page, **Gap to the leader** shows how many points each team was beh
 On a phone (600px wide or less) every table fits the screen: each keeps its most important columns and folds the rest into a small grey line under the name. For example, All players shows Player, Pts and Avg with club, position and owner underneath, and the live round table shows Player, Pts, Min and BPS with club, owner, goals, assists, clean sheet, DEFCON and bonus underneath. Tables with hidden columns get a "Sort" menu so you can still sort by any column. Columns named after managers show the coloured dot and a short name (e.g. LOS); the full name shows on hover. Fixtures puts the date in the column header and shows each match's day and kick-off time above the opponent. Moves per gameweek grows a column every round, so on a phone it scrolls sideways with the team column pinned, opening on the latest rounds. Filters, buttons and checkbox rows are at least 44px tall, filter text is 16px (so iPhones don't zoom in), and text is at least 11px. On a computer the tables show every column as before.
 
 In "Every player, this round", players owned by a manager in the league have a green row.
+
+## About
+
+The **ⓘ** button in the header, next to light/dark, opens an About pop-up: when the data was last updated and how often it updates, where it comes from (the unofficial FPL Draft API), the **Data checks** (a green "✓ All passed" or red "Please review", with the full comparison under "Show the comparison"), and **How the numbers work** (provisional bonus, round scores, what counts for records). It replaces the footer that used to sit at the bottom of every page.
 
 ## No zoom
 
