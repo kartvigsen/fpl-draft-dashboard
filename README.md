@@ -146,7 +146,7 @@ Every Premier League player, not just the ones on a roster in this league — fi
 - **BPS** — the player's season total in FPL's bonus point system (the score each match's 3/2/1 bonus is decided by).
 - **Bonus** — season bonus points earned. While a round is live it includes provisional bonus, marked "(+N live)".
 
-The table shows the full Premier League player pool by default — untick "Show every player" to narrow it to players who are or have been owned in this league this season (drafted, waivered or traded at some point).
+The table shows the full Premier League player pool by default — untick "Include players never owned this season" (under Filters) to narrow it to players who are or have been owned in this league this season (drafted, waivered or traded at some point).
 
 ## Fixtures tab
 
@@ -208,6 +208,10 @@ On the Table page, **Gap to the leader** shows how many points each team was beh
 On a phone (600px wide or less) every table fits the screen: each keeps its most important columns and folds the rest into a small grey line under the name. For example, All players shows Player, Pts and Avg with club, position and owner underneath, and the live round table shows Player, Pts, Min and BPS with club, owner, goals, assists, clean sheet, DEFCON and bonus underneath. Tables with hidden columns get a "Sort" menu so you can still sort by any column. Columns named after managers show the coloured dot and a short name (e.g. LOS); the full name shows on hover. Fixtures puts the date in the column header and shows each match's day and kick-off time above the opponent. Moves per gameweek grows a column every round, so on a phone it scrolls sideways with the team column pinned, opening on the latest rounds. Filters, buttons and checkbox rows are at least 44px tall, filter text is 16px (so iPhones don't zoom in), and text is at least 11px. On a computer the tables show every column as before.
 
 In "Every player, this round", players owned by a manager in the league have a green row.
+
+## Filters
+
+Tables you can filter (Every player this round on Live, All moves on Transactions, Every Premier League player, Next fixtures) have one row above them: a search box where it makes sense, and a **Filters** button. Tap Filters to open a panel with the dropdowns (Owner, Club, Position, ...), "Sort by" and any options such as "Include players never owned this season" or the rounds included in the Fixtures ranking; tap it again to close it. Each active filter shows below the row as a chip ("Free agent ✕"); tap one to remove that filter, or "Clear all". The button shows how many filters are on (Filters ②), so a filtered list is never mistaken for the full one.
 
 ## Switching between managers
 

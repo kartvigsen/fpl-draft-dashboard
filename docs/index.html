@@ -683,6 +683,34 @@ tr.owned td:first-child { box-shadow: inset 3px 0 0 var(--good); }
 .tag-waiver.sm { padding: 0 6px; font-size: 11px; line-height: 16px; }
 .avail-tag { margin-left: 8px; vertical-align: 2px; }
 
+
+/* filter bar: search + "Filters" button, chips for active filters, panel */
+.fb { margin: 0 0 12px; }
+.fb-row { display: flex; gap: 8px; align-items: stretch; }
+.fb-search { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 0 12px; min-height: 44px; color: var(--muted); font-size: 18px; }
+.fb-search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); padding: 10px 0; outline: none; }
+.fb-search:focus-within { border-color: var(--brand); box-shadow: 0 0 0 2px color-mix(in oklab, var(--brand) 25%, transparent); }
+.fb-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.fb-row > .fb-btn:only-child { flex: 0 0 auto; }
+.fb-btn[aria-expanded="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
+.fb-ic { font-size: 14px; }
+.fb-count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; }
+.fb-btn[aria-expanded="true"] .fb-count { background: var(--neon, #00ff87); color: #1a0526; }
+.fb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fb-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 999px; border: 0; cursor: pointer;
+  background: color-mix(in oklab, var(--brand) 12%, var(--surface)); color: var(--ink); font: inherit; font-size: 13px; font-weight: 650; }
+.fb-chip span { opacity: .6; font-size: 11px; }
+.fb-clear { border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; min-height: 32px; }
+.fb-panel { margin-top: 8px; padding: 12px; border-radius: 14px; background: var(--wash); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fb-panel > :not(.fb-field) { grid-column: 1 / -1; }
+.fb-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; font-weight: 650; color: var(--ink-2); }
+.fb-field.fb-sort { grid-column: 1 / -1; }
+.fb-field select { min-height: 44px; font: inherit; font-size: 16px; font-weight: 400; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; width: 100%; min-width: 0; }
+.fb-panel .sort-menu { display: block !important; }
+.fb-panel .check-row { margin: 0; }
 </style>
 </head>
 <body>
@@ -926,6 +954,38 @@ function sortMenu(sorter, cols, onChange) {
   const sync = () => { sel.value = `${sorter.key}|${sorter.dir}`; };
   sync();
   return Object.assign(sel, { sync });
+}
+/* Filter bar: a search box (if any) and a "Filters" button with a count of
+   active filters; the dropdowns, sort and options open in a panel below,
+   and each active filter shows as a chip with ✕ to clear it (or "Clear
+   all"). Used by All moves, Every player this round, Every Premier League
+   player and Next fixtures. */
+function filterBar({ search = null, selects = [], sort = null, extra = [] }) {
+  const labelOf = sel => (sel.getAttribute("aria-label") || "").replace(/^Filter (teams )?by /i, "").replace(/^./, c => c.toUpperCase());
+  const isOn = sel => sel.selectedIndex > 0;
+  const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
+  // under its "Sort by" label the sort menu doesn't need to repeat "Sort:"
+  if (sort) for (const o of sort.options) o.textContent = o.textContent.replace(/^Sort: /, "");
+  const count = h("span", { class: "fb-count" });
+  const panel = h("div", { class: "fb-panel", hidden: true },
+    sort ? h("label", { class: "fb-field fb-sort" }, h("span", {}, "Sort by"), sort) : null,
+    selects.map(sel => h("label", { class: "fb-field" }, h("span", {}, labelOf(sel)), sel)), extra);
+  const btn = h("button", { type: "button", class: "fb-btn", "aria-expanded": "false", onclick: () => {
+    panel.hidden = !panel.hidden; btn.setAttribute("aria-expanded", String(!panel.hidden)); } },
+    h("span", { class: "fb-ic", "aria-hidden": "true" }, "☰"), "Filters", count);
+  const chips = h("div", { class: "fb-chips" });
+  const clear = sel => { sel.selectedIndex = 0; fire(sel, "change"); };
+  function sync() {
+    const on = selects.filter(isOn);
+    count.textContent = on.length ? String(on.length) : ""; count.hidden = !on.length;
+    chips.replaceChildren(...on.map(sel => h("button", { type: "button", class: "fb-chip", "aria-label": `Clear ${labelOf(sel)}: ${sel.options[sel.selectedIndex].text}`,
+      onclick: () => clear(sel) }, sel.options[sel.selectedIndex].text, h("span", { "aria-hidden": "true" }, "✕"))),
+      ...(on.length > 1 ? [h("button", { type: "button", class: "fb-clear", onclick: () => { on.forEach(x => { x.selectedIndex = 0; }); fire(on[0], "change"); } }, "Clear all")] : []));
+    chips.hidden = !on.length;
+  }
+  selects.forEach(sel => sel.addEventListener("change", sync));
+  sync();
+  return h("div", { class: "fb" }, h("div", { class: "fb-row" }, search ? h("label", { class: "fb-search" }, h("span", { "aria-hidden": "true" }, "⌕"), search) : null, btn), chips, panel);
 }
 function tableView(headers, rows) {
   return h("details", {}, h("summary", {}, "View as table"),
@@ -1545,7 +1605,7 @@ pg = panels.transactions;
     onclick: () => { showAll = !showAll; paint(); } }, "Show all");
   paint();
   pg.append(card("All moves", null,
-    h("div", { class: "filters" }, teamSel, typeSel, resultSel, gwSel, nameInput),
+    filterBar({ search: nameInput, selects: [teamSel, typeSel, resultSel, gwSel] }),
     h("div", { class: "tbl-wrap" }, h("table", {}, moveHead, body)), more));
 }
 
@@ -2130,7 +2190,7 @@ pg = panels.liveround;
     }
     render();
     pg.append(section("Every player, this round"), card(null, null,
-      h("div", { class: "filters" }, ownerSel, roleSel, clubSel, posSel, liveSort), countNote,
+      filterBar({ selects: [ownerSel, roleSel, clubSel, posSel], sort: liveSort }), countNote,
       h("div", { class: "tbl-wrap" }, h("table", {}, thead, body)), more));
   }
 }
@@ -2240,9 +2300,8 @@ pg = panels.allplayers;
         h("tbody", {}, rows)))));
   }
   pg.append(section("Every Premier League player"), card(null, null,
-    h("div", { class: "filters" }, ownerSel, posSel, clubSel, nameInput, apSort),
-    h("label", { class: "check-row" },
-      everyoneToggle, "Show every player, including ones never owned this season"),
+    filterBar({ search: nameInput, selects: [ownerSel, posSel, clubSel], sort: apSort,
+      extra: [h("label", { class: "check-row" }, everyoneToggle, "Include players never owned this season")] }),
     countNote,
     h("div", { class: "tbl-wrap" }, h("table", {}, thead, body)), more));
 }
@@ -2443,9 +2502,8 @@ pg = panels.fixtures;
       label);
     pg.append(section("Next fixtures"), card(null, null,
       h("ul", { class: "legend" }, [1, 2, 3, 4, 5].map(d => legendSwatch(d, d === 1 ? "Easy" : d === 5 ? "Hard" : "")), h("li", {}, "★ stronger side")),
-      h("div", { class: "filters" }, showSel),
-      h("p", { class: "sub", style: "margin:10px 0 4px" }, "Rounds in the ranking:"),
-      h("div", { class: "round-toggles" }, roundToggles),
+      filterBar({ selects: [showSel], extra: [h("p", { class: "sub", style: "margin:6px 0 0" }, "Rounds in the ranking:"),
+        h("div", { class: "round-toggles" }, roundToggles)] }),
       countNote,
       h("div", { class: "tbl-wrap" }, h("table", { class: "fdr heat" }, thead, body))));
   }
