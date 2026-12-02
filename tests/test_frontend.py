@@ -127,7 +127,7 @@ class HomeScreenInstallTest(unittest.TestCase):
     def test_team_info_tab_switches_between_teams_instead_of_a_grid_of_cards(self):
         self.assertNotIn("grid-2col", HTML)
         section = HTML[HTML.index('pg.append(section("Scorers by team"))'):HTML.index("const benchRows")]
-        self.assertIn("const scPicker = managerPicker({ active: activeEntryId, onPick: id => { activeEntryId = id; paintTeam(); } });", section)
+        self.assertIn("const scPicker = managerPicker({ active: activeEntryId, swipe: teamHost, onPick: id => { activeEntryId = id; paintTeam(); } });", section)
         self.assertIn("pg.append(scPicker, teamHost);", section)
 
     def test_biggest_bench_misses_and_single_player_rounds_are_one_row_tables(self):
@@ -465,7 +465,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn("@media (max-width: 380px) { .mx-team { font-size: 12.5px; }", HTML)
 
     def test_live_round_tab_has_a_team_switcher(self):
-        self.assertIn("const picker = managerPicker({ active: activeEntryId, score: liveScore, onPick: id => { activeEntryId = id; paintPitch(); } });", HTML)
+        self.assertIn("const picker = managerPicker({ active: activeEntryId, score: liveScore, swipe: pitchHost, onPick: id => { activeEntryId = id; paintPitch(); } });", HTML)
 
     def test_live_round_tab_table_is_sortable_and_filterable_by_club_and_position(self):
         self.assertIn('makeSortHeader(COLS, "points", -1)', HTML)
@@ -761,30 +761,38 @@ class SectionNavTest(unittest.TestCase):
 
 
 class ManagerPickerTest(unittest.TestCase):
-    """Every "pick a manager" view uses one shared picker: a full-width
-    button with the chosen manager (plus the live score on Live); tapping
-    it lists all four. Replaces rows of name buttons that wrapped onto
-    three lines on a phone."""
+    """Every "pick a manager" view uses one shared picker: the chosen
+    manager's name as a header (plus the live score on Live) between ‹ ›
+    arrows, a dot per manager, and a sideways swipe on the view below."""
 
     def fn(self):
-        return HTML[HTML.index("function managerPicker("):HTML.index("function managerPicker(") + 3000]
+        return HTML[HTML.index("function managerPicker("):HTML.index("function managerPicker(") + 3600]
 
-    def test_button_and_list(self):
+    def test_name_header_between_arrows_with_dots(self):
         fn = self.fn()
-        self.assertIn('const btn = h("button", { type: "button", class: "pk-btn", "aria-haspopup": "listbox", "aria-expanded": "false",', fn)
-        self.assertIn('const list = h("div", { class: "pk-list", role: "listbox", "aria-label": label, hidden: true }, opts);', fn)
-        self.assertIn('score ? h("b", { class: "sb-score", title: "Live score" }, score(m)) : h("span")', fn)
+        self.assertIn('h("div", { class: "pk-bar" }, arrow(-1, "‹", "Previous manager"), nameEl, arrow(1, "›", "Next manager"))', fn)
+        self.assertIn('const nameEl = h("div", { class: "pk-name", "aria-live": "polite" });', fn)
+        self.assertIn('score ? h("b", { class: "sb-score", title: "Live score" }, score(m)) : null', fn)
+        # native replaceChildren would print "null" for a missing score
+        self.assertIn("score(m)) : null].filter(Boolean));", fn)
+        self.assertIn('dots.forEach((d, i) => d.setAttribute("aria-current", String(ids[i] === cur)));', fn)
 
-    def test_closes_on_choice_outside_tap_and_escape(self):
+    def test_arrows_wrap_round_and_keys_and_swipe_move(self):
         fn = self.fn()
-        self.assertIn("onclick: () => { cur = m.entry_id; sync(); close(true); onPick(cur); } }", fn)
-        self.assertIn('document.addEventListener("click", ev => { if (!el.contains(ev.target)) close(false); });', fn)
-        self.assertIn('if (ev.key === "Escape") { close(true); return; }', fn)
+        self.assertIn("const step = d => go(ids[(ids.indexOf(cur) + d + ids.length) % ids.length], d);", fn)
+        self.assertIn('if (ev.key === "ArrowLeft" || ev.key === "ArrowRight")', fn)
+        self.assertIn("if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) step(dx < 0 ? 1 : -1);", fn)
+        self.assertIn('matchMedia("(prefers-reduced-motion: reduce)")', fn)
+
+    def test_no_dropdown_left(self):
+        for needle in ("pk-btn", "pk-list", "aria-haspopup", "closePicker"):
+            self.assertNotIn(needle, HTML)
+        self.assertIn(".pk-arrow { width: 44px; height: 44px;", HTML)
 
     def test_used_everywhere_a_manager_is_picked(self):
         self.assertEqual(HTML.count("managerPicker({"), 4)  # definition + 3 uses (Live, Squad fixtures, Scorers)
         self.assertIn("const liveScore = m => (teamsById[m.entry_id] || {}).score ?? 0;", HTML)
-        self.assertIn("const sqPicker = managerPicker({ active: teamId,", HTML)
+        self.assertIn("const sqPicker = managerPicker({ active: teamId, swipe: host,", HTML)
         self.assertIn('localStorage.setItem("squad-fixtures-team", String(teamId))', HTML)  # still remembered
         # tapping a team row in the "Easy fixtures" table keeps the picker in step
         self.assertIn("el.setActive = id => { cur = id; sync(); };", HTML)
@@ -793,7 +801,6 @@ class ManagerPickerTest(unittest.TestCase):
     def test_no_old_button_rows_left(self):
         for needle in ('class: "teamtabs"', 'class: "teamtab", "aria-selected"', "tabBtnByEntry", "sgTabs", "PICKER"):
             self.assertNotIn(needle, HTML)
-        self.assertIn(".pk-btn { width: 100%; min-height: 48px;", HTML)
 
 
 class ReadabilityOnPhonesTest(unittest.TestCase):

@@ -569,20 +569,23 @@ table.standings.compact tr.lead:hover td { background: var(--brand); }
 .st-card + .tiles { margin-top: 0; }
 
 
-/* Live round: manager picker (one button, tap for the list) */
-.pk { position: relative; margin: 4px 0 14px; }
-.pk-btn { width: 100%; min-height: 48px; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; column-gap: 8px;
-  padding: 0 14px; border-radius: 14px; border: 0; background: var(--brand); color: #fff; font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
-.pk-btn .sb-name, .pk-list .sb-name { min-width: 0; overflow-wrap: anywhere; }
-.pk-btn[aria-expanded="true"] .pk-caret { transform: rotate(180deg); }
-.pk-btn .sb-score { color: var(--neon); font-size: 18px; font-weight: 800; }
-.pk-caret { opacity: .8; font-size: 13px; transition: transform .15s; }
-.pk-list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; background: var(--surface); border-radius: 14px; padding: 6px;
-  box-shadow: 0 18px 40px -12px rgba(20,0,30,.5); display: grid; gap: 4px; }
-.pk-list .sb-tab { width: 100%; border-radius: 10px; min-height: 46px; display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; text-align: left; font-size: 14px; }
-.pk-list .sb-score { font-size: 16px; font-weight: 800; }
-.pk-list .sb-tab[aria-selected="true"] .sb-score { color: var(--neon); }
+/* manager picker: name header between ‹ › arrows, a dot per manager below */
+.pk { margin: 4px 0 14px; }
+.pk-bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px;
+  background: var(--brand); color: #fff; border-radius: 16px; padding: 4px; }
+.pk-name { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 48px; text-align: center;
+  font-size: 19px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
+.pk-name .sb-name { min-width: 0; overflow-wrap: anywhere; }
+.pk-name .sb-score { color: var(--neon, #00ff87); font-size: 20px; margin-left: 2px; }
+.pk-arrow { width: 44px; height: 44px; border-radius: 12px; border: 0; background: rgba(255,255,255,.1); color: #fff; font: inherit;
+  font-size: 26px; font-weight: 700; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0 0 3px; -webkit-tap-highlight-color: transparent; }
+.pk-arrow:hover { background: rgba(255,255,255,.18); }
+.pk-arrow:active { background: rgba(255,255,255,.26); }
+.pk-arrow:focus-visible { outline: 2px solid var(--neon, #00ff87); outline-offset: 1px; }
+.pk-dots { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }
+.pk-dot { width: 28px; height: 22px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.pk-dot::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--c); opacity: .35; transition: width .15s, opacity .15s; }
+.pk-dot[aria-current="true"]::before { width: 20px; opacity: 1; }
 
 /* Every player, this round: rows of players owned in the league are green */
 tr.owned td { background: color-mix(in oklab, var(--good) 14%, transparent); }
@@ -1097,44 +1100,47 @@ function playerLink(p, label = p.name) {
   return h("button", { type: "button", class: "pl-link", title: "Season match by match",
     onclick: ev => { ev.stopPropagation(); openPlayerHistory(p.id); } }, label);
 }
-/* manager picker, shared by every "pick a manager" view: one full-width
-   button showing the chosen manager (plus, on Live, their live score);
-   tap it for a list of all four with full names. Closes on a choice, a
-   tap outside or Escape; arrow keys move through the list. */
-function managerPicker({ active, onPick, score = null, label = "Choose a manager" }) {
+/* manager picker, shared by every "pick a manager" view: the chosen
+   manager's name as a header (plus, on Live, their live score) between ‹ ›
+   arrows, with a dot per manager below. Arrows, a swipe left/right on the
+   view below (swipe: element) or the arrow keys move to the next manager,
+   wrapping round; a dot jumps straight to that manager. */
+function managerPicker({ active, onPick, score = null, swipe = null, label = "Manager" }) {
+  const ids = ranked.map(m => m.entry_id);
   let cur = active;
-  const opts = ranked.map(m => h("button", { type: "button", class: "teamtab sb-tab", role: "option", "aria-selected": "false",
-      onclick: () => { cur = m.entry_id; sync(); close(true); onPick(cur); } },
-    dot(m), h("span", { class: "sb-name" }, nameOf(m)), score ? h("b", { class: "sb-score" }, score(m)) : null));
-  const list = h("div", { class: "pk-list", role: "listbox", "aria-label": label, hidden: true }, opts);
-  const btn = h("button", { type: "button", class: "pk-btn", "aria-haspopup": "listbox", "aria-expanded": "false",
-    onclick: () => (list.hidden ? open() : close(false)) });
-  const el = h("div", { class: "pk" + (score ? "" : " no-score") }, btn, list);
+  const nameEl = h("div", { class: "pk-name", "aria-live": "polite" });
+  const go = (id, dir) => {
+    if (id === cur) return;
+    cur = id; sync(); onPick(cur);
+    if (swipe && dir && swipe.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      swipe.animate([{ transform: `translateX(${dir * 28}px)`, opacity: 0.35 }, { transform: "none", opacity: 1 }], { duration: 200, easing: "ease-out" });
+  };
+  const step = d => go(ids[(ids.indexOf(cur) + d + ids.length) % ids.length], d);
+  const arrow = (d, txt, lab) => h("button", { type: "button", class: "pk-arrow", "aria-label": lab, onclick: () => step(d) }, txt);
+  const dots = ranked.map(m => h("button", { type: "button", class: "pk-dot", style: `--c:${col(m)}`, "aria-label": `Show ${nameOf(m)}`,
+    onclick: () => go(m.entry_id, Math.sign(ids.indexOf(m.entry_id) - ids.indexOf(cur))) }));
+  const el = h("div", { class: "pk" + (score ? "" : " no-score"), role: "group", "aria-label": label },
+    h("div", { class: "pk-bar" }, arrow(-1, "‹", "Previous manager"), nameEl, arrow(1, "›", "Next manager")),
+    h("div", { class: "pk-dots" }, dots));
   function sync() {
-    ranked.forEach((m, i) => opts[i].setAttribute("aria-selected", String(m.entry_id === cur)));
     const m = byId[cur];
-    btn.replaceChildren(dot(m), h("span", { class: "sb-name" }, nameOf(m)),
-      score ? h("b", { class: "sb-score", title: "Live score" }, score(m)) : h("span"),
-      h("span", { class: "pk-caret", "aria-hidden": "true" }, "▾"));
-    btn.setAttribute("aria-label", `${nameOf(m)}${score ? `, ${score(m)} points` : ""}. ${label}`);
+    nameEl.replaceChildren(...[dot(m), h("span", { class: "sb-name" }, nameOf(m)),
+      score ? h("b", { class: "sb-score", title: "Live score" }, score(m)) : null].filter(Boolean));
+    dots.forEach((d, i) => d.setAttribute("aria-current", String(ids[i] === cur)));
   }
-  function open() {
-    list.hidden = false; btn.setAttribute("aria-expanded", "true");
-    (opts.find(o => o.getAttribute("aria-selected") === "true") || opts[0]).focus();
-  }
-  function close(focusBtn) {
-    if (list.hidden) return;
-    list.hidden = true; btn.setAttribute("aria-expanded", "false");
-    if (focusBtn) btn.focus();
-  }
-  document.addEventListener("click", ev => { if (!el.contains(ev.target)) close(false); });
   el.addEventListener("keydown", ev => {
-    if (ev.key === "Escape") { close(true); return; }
-    if (list.hidden || (ev.key !== "ArrowDown" && ev.key !== "ArrowUp")) return;
-    ev.preventDefault();
-    const i = opts.indexOf(document.activeElement), n = opts.length;
-    opts[((i < 0 ? 0 : i) + (ev.key === "ArrowDown" ? 1 : n - 1)) % n].focus();
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") { ev.preventDefault(); step(ev.key === "ArrowLeft" ? -1 : 1); }
   });
+  if (swipe) {
+    // A clear sideways swipe (not a scroll) on the view moves to the next/previous manager.
+    let x0 = null, y0 = 0;
+    swipe.addEventListener("touchstart", ev => { const t = ev.touches[0]; x0 = ev.touches.length === 1 ? t.clientX : null; y0 = t.clientY; }, { passive: true });
+    swipe.addEventListener("touchend", ev => {
+      if (x0 == null) return;
+      const t = ev.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) step(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
   sync();
   el.setActive = id => { cur = id; sync(); }; // when something else picks the manager
   return el;
@@ -1575,7 +1581,7 @@ pg = panels.players;
   let teamId = ranked[0].entry_id;
   try { const saved = Number(localStorage.getItem("squad-fixtures-team")); if (byId[saved]) teamId = saved; } catch (e) {}
   const host = h("div", {});
-  const sqPicker = managerPicker({ active: teamId,
+  const sqPicker = managerPicker({ active: teamId, swipe: host,
     onPick: id => { teamId = id; try { localStorage.setItem("squad-fixtures-team", String(teamId)); } catch (e) {} paint(); } });
 
   function stripB(squad) {
@@ -1659,7 +1665,7 @@ if (gws.length) {
   {
     const teamHost = h("div", {});
     let activeEntryId = ranked[0].entry_id;
-    const scPicker = managerPicker({ active: activeEntryId, onPick: id => { activeEntryId = id; paintTeam(); } });
+    const scPicker = managerPicker({ active: activeEntryId, swipe: teamHost, onPick: id => { activeEntryId = id; paintTeam(); } });
     function paintTeam() {
       const m = byId[activeEntryId];
       const all = P.scorers_by_manager[activeEntryId] || [];
@@ -1916,7 +1922,7 @@ pg = panels.liveround;
     const pitchHost = h("div", {});
     // Manager picker with each manager's live score.
     const liveScore = m => (teamsById[m.entry_id] || {}).score ?? 0;
-    const picker = managerPicker({ active: activeEntryId, score: liveScore, onPick: id => { activeEntryId = id; paintPitch(); } });
+    const picker = managerPicker({ active: activeEntryId, score: liveScore, swipe: pitchHost, onPick: id => { activeEntryId = id; paintPitch(); } });
 
     function paintPitch() {
       const t = teamsById[activeEntryId];
