@@ -209,6 +209,10 @@ On a phone (600px wide or less) every table fits the screen: each keeps its most
 
 In "Every player, this round", players owned by a manager in the league have a green row.
 
+## App icon
+
+The home-screen icon is a bright green trophy on dark purple, matching the app's colours; the name under it is "FPL Draft". The source is `docs/icons/icon.svg`; the PNG sizes (192, 512, their maskable versions for Android's round icons, the 180px Apple touch icon) and `favicon.ico` (16, 32, 48 px) are rendered from it. It's drawn from scratch, with no Premier League logos. An icon already on a home screen may not change by itself: on iPhone, remove the app from the home screen and add it again from Safari; on Android it usually updates within a day.
+
 ## About
 
 The **ⓘ** button in the header, next to light/dark, opens an About pop-up: when the data was last updated and how often it updates, where it comes from (the unofficial FPL Draft API), the **Data checks** (a green "✓ All passed" or red "Please review", with the full comparison under "Show the comparison"), and **How the numbers work** (provisional bonus, round scores, what counts for records). It replaces the footer that used to sit at the bottom of every page.

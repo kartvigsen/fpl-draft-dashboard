@@ -989,3 +989,28 @@ class AboutPopUpTest(unittest.TestCase):
         self.assertNotIn('const foot = h("div", { class: "foot" }', HTML)
         self.assertNotIn("ABOUT", HTML)
         self.assertIn("See “Data checks” under ⓘ at the top.", HTML)
+
+
+class AppIconTest(unittest.TestCase):
+    """Home-screen icon: a green trophy on dark purple, drawn from
+    docs/icons/icon.svg (no Premier League marks); the name under it is FPL Draft."""
+
+    def test_icon_source_and_set(self):
+        svg = (ROOT / "docs" / "icons" / "icon.svg").read_text(encoding="utf-8")
+        self.assertIn('stroke="#00ff87"', svg)
+        self.assertIn('stop-color="#4a0a52"', svg)
+        import struct
+        for name, size in (("icon-512.png", 512), ("icon-192.png", 192), ("icon-512-maskable.png", 512),
+                           ("icon-192-maskable.png", 192), ("apple-touch-icon.png", 180)):
+            data = (ROOT / "docs" / "icons" / name).read_bytes()
+            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", name)
+            self.assertEqual(struct.unpack(">II", data[16:24]), (size, size), name)
+        ico = (ROOT / "docs" / "icons" / "favicon.ico").read_bytes()
+        self.assertEqual(struct.unpack("<HHH", ico[:6]), (0, 1, 3))  # 16, 32 and 48 px
+
+    def test_name_unchanged_and_splash_matches_the_icon(self):
+        import json
+        m = json.loads((ROOT / "docs" / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(m["short_name"], "FPL Draft")
+        self.assertIn('<meta name="apple-mobile-web-app-title" content="FPL Draft">', HTML)
+        self.assertEqual(m["background_color"], "#26002b")
