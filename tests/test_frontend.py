@@ -474,7 +474,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn('"aria-label": "Filter by position"', HTML)
 
     def test_live_round_tab_table_is_also_filterable_by_owner(self):
-        self.assertIn('h("div", { class: "filters" }, ownerSel, roleSel, clubSel, posSel, liveSort)', HTML)
+        self.assertIn('filterBar({ selects: [ownerSel, roleSel, clubSel, posSel], sort: liveSort })', HTML)
 
     def test_live_round_table_shows_whether_an_owned_player_is_on_the_pitch_or_bench(self):
         # From the managers' lineups after automatic substitutions.
@@ -591,7 +591,7 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertIn("let showEveryone = true;", HTML)
         self.assertIn("everyoneToggle.checked = true;", HTML)
         self.assertIn("p.ever_owned", HTML)
-        self.assertIn("Show every player", HTML)
+        self.assertIn("Include players never owned this season", HTML)
 
     def test_all_players_free_agent_shown_as_a_green_pill(self):
         self.assertIn('class: "tag-free"', HTML)
@@ -820,8 +820,8 @@ class ReadabilityOnPhonesTest(unittest.TestCase):
     def test_hidden_columns_stay_sortable(self):
         self.assertIn("function sortMenu(sorter, cols, onChange) {", HTML)
         self.assertIn("set(key, dir) { sortKey = key; sortDir = dir; },", HTML)
-        self.assertIn("ownerSel, roleSel, clubSel, posSel, liveSort", HTML)
-        self.assertIn("ownerSel, posSel, clubSel, nameInput, apSort", HTML)
+        self.assertIn("filterBar({ selects: [ownerSel, roleSel, clubSel, posSel], sort: liveSort })", HTML)
+        self.assertIn("filterBar({ search: nameInput, selects: [ownerSel, posSel, clubSel], sort: apSort,", HTML)
 
     def test_controls_are_big_enough_and_dont_zoom_on_iphone(self):
         self.assertIn(".filters select, .filters input { min-height: 44px; font-size: 16px;", HTML)
@@ -936,3 +936,23 @@ class TransferSuggestionsRemovedPageTest(unittest.TestCase):
         for gone in ("transfer_suggestions", "Transfer suggestions", "sgPicker", ".sg-chip", ".sg-list"):
             self.assertNotIn(gone, HTML)
         self.assertIn(".sg-flag {", HTML)  # still used by the club squad pop-up
+
+
+class FilterBarTest(unittest.TestCase):
+    """Every filterable table: search + one "Filters" button with a count;
+    the dropdowns, sort and options in a panel; chips for active filters."""
+
+    def test_filters_live_in_a_panel_behind_one_button(self):
+        self.assertIn('const btn = h("button", { type: "button", class: "fb-btn", "aria-expanded": "false", onclick: () => {', HTML)
+        self.assertIn('const panel = h("div", { class: "fb-panel", hidden: true },', HTML)
+        self.assertEqual(HTML.count("filterBar({"), 5)  # definition + All moves, Live table, All players, Next fixtures
+        self.assertNotIn('h("div", { class: "filters" }', HTML)
+        self.assertNotIn("NEW_FILTERS", HTML)
+
+    def test_active_filters_are_chips_you_can_clear(self):
+        self.assertIn('class: "fb-chip", "aria-label": `Clear ${labelOf(sel)}: ${sel.options[sel.selectedIndex].text}`', HTML)
+        self.assertIn('"Clear all"', HTML)
+        self.assertIn('count.textContent = on.length ? String(on.length) : "";', HTML)
+
+    def test_sort_label_is_not_repeated(self):
+        self.assertIn('o.textContent = o.textContent.replace(/^Sort: /, "");', HTML)
