@@ -181,7 +181,7 @@ Every page is made of sections, each with a heading and a small blue bar beside 
 
 ## Navigation
 
-On a phone the page has a bar at the bottom with five sections, within thumb reach: **Table** (Standings and Rounds), **Live** (Live round), **Squads** (Team info and Transactions), **Fixtures** and **Players** (All players). A section with two pages switches between them with a two-way control at the top. On a wider screen the bar floats as a dock at the bottom. Every page keeps its own link (`#overview`, `#rounds`, `#players`, `#transactions`, `#liveround`, `#fixtures`, `#allplayers`), so old links and bookmarks still work. The page opens on Table.
+On a phone the page has a bar at the bottom with five sections, within thumb reach: **Table** (Standings and Rounds), **Live** (Live round), **Squads** (Team info and Transactions), **Fixtures** and **Players** (All players). A section with two pages switches between them with a two-way control at the top. On a computer or tablet (720px and wider) the five sections are tabs in a bar along the top instead, right under the header, and it stays in view as you scroll. Every page keeps its own link (`#overview`, `#rounds`, `#players`, `#transactions`, `#liveround`, `#fixtures`, `#allplayers`), so old links and bookmarks still work. The page opens on Table.
 
 **Table** leads with the league table, sized to fit a phone: rank, team and manager, this round's points, total points and the gap to the leader. Tap a team for the rest of its season (average, rounds won, best and worst round, moves, bench points). Under the table are the two highlights "Most rounds won" and "Highest round"; the full records are under Rounds. The header is a slim banner with the league name, the update time and a light/dark button.
 
