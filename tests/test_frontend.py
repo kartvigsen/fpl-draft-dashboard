@@ -956,3 +956,22 @@ class FilterBarTest(unittest.TestCase):
 
     def test_sort_label_is_not_repeated(self):
         self.assertIn('o.textContent = o.textContent.replace(/^Sort: /, "");', HTML)
+
+
+class NoZoomTest(unittest.TestCase):
+    """Zoom is switched off everywhere (the owner's call): viewport tag and
+    touch-action for Android, gesture/two-finger/double-tap cancelling for
+    iOS, and fields at 16px+ so iOS doesn't zoom in on focus."""
+
+    def test_viewport_blocks_zoom(self):
+        self.assertIn('<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">', HTML)
+        self.assertIn("touch-action: pan-x pan-y;", HTML)
+
+    def test_ios_pinch_and_double_tap_are_cancelled(self):
+        self.assertIn('document.addEventListener("gesturestart", ev => ev.preventDefault());', HTML)
+        self.assertIn('document.addEventListener("touchmove", ev => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });', HTML)
+        # no touchend double-tap hack: it would swallow quick repeated taps (e.g. › ›)
+        self.assertNotIn("lastTouchEnd", HTML)
+
+    def test_fields_never_trigger_focus_zoom(self):
+        self.assertIn("input, select, textarea { font-size: max(16px, 1em); }", HTML)

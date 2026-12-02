@@ -209,6 +209,10 @@ On a phone (600px wide or less) every table fits the screen: each keeps its most
 
 In "Every player, this round", players owned by a manager in the league have a green row.
 
+## No zoom
+
+Zooming is switched off on every page: the layout is built for the screen, and accidental zooms were confusing. The viewport tag blocks pinch and double-tap zoom on Android; iPhones ignore that tag for pinches, so the page also cancels iOS pinch gestures and two-finger moves (double-tap zoom is stopped by the page's touch settings, so quick repeated taps on buttons still work). Search boxes and dropdowns use 16px text so an iPhone never zooms in when you tap one. (This goes against the usual accessibility advice to allow pinch-zoom; it was a deliberate choice for this app.)
+
 ## Filters
 
 Tables you can filter (Every player this round on Live, All moves on Transactions, Every Premier League player, Next fixtures) have one row above them: a search box where it makes sense, and a **Filters** button. Tap Filters to open a panel with the dropdowns (Owner, Club, Position, ...), "Sort by" and any options such as "Include players never owned this season" or the rounds included in the Fixtures ranking; tap it again to close it. Each active filter shows below the row as a chip ("Free agent ✕"); tap one to remove that filter, or "Clear all". The button shows how many filters are on (Filters ②), so a filtered list is never mistaken for the full one.
