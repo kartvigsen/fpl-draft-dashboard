@@ -2275,8 +2275,10 @@ pg = panels.allplayers;
     { key: "draft_pick", label: "Draft rank", num: true, get: p => p.draft_pick == null ? Infinity : p.draft_pick, phone: false },
     { key: "owner", label: "Owner", num: false, get: ownerOf, phone: false },
     { key: "total_points", label: "Total points", phoneLabel: "Pts", num: true, get: p => p.total_points },
+    // BPS sits next to total points (on phones too): a high BPS with few
+    // points hints at a player who's done more than his points show.
+    { key: "bps", label: "BPS", num: true, get: p => p.bps ?? 0 },
     { key: "avg_points", label: "Avg points", phoneLabel: "Avg", num: true, get: p => p.avg_points },
-    { key: "bps", label: "BPS", num: true, get: p => p.bps ?? 0, phone: false },
     { key: "bonus", label: "Bonus", num: true, get: p => p.bonus ?? 0, phone: false },
   ];
   const sorter = makeSortHeader(COLS, "total_points", -1);
@@ -2310,8 +2312,8 @@ pg = panels.allplayers;
       h("td", { class: "l ph-hide" }, p.club), h("td", { class: "l ph-hide" }, p.pos),
       h("td", { class: "num ph-hide" }, p.draft_pick == null ? "–" : `Pick ${p.draft_pick}`),
       h("td", { class: "l ph-hide" }, p.owner_entry_id == null ? h("span", { class: p.waivers ? "tag-waiver" : "tag-free" }, ownerOf(p)) : ownerOf(p)),
-      h("td", { class: "num" }, fmt(p.total_points)), h("td", { class: "num" }, p.avg_points.toFixed(1)),
-      h("td", { class: "num ph-hide" }, fmt(p.bps ?? 0)),
+      h("td", { class: "num" }, fmt(p.total_points)), h("td", { class: "num" }, fmt(p.bps ?? 0)),
+      h("td", { class: "num" }, p.avg_points.toFixed(1)),
       h("td", { class: "num ph-hide" }, fmt(p.bonus ?? 0),
         p.bonus_provisional ? h("span", { class: "prov-note", title: "Provisional bonus from the live round's BPS, not yet confirmed by FPL" },
           `(+${p.bonus_provisional} live)`) : null));
