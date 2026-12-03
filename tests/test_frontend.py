@@ -1069,3 +1069,12 @@ class RankBracketPlayersTest(unittest.TestCase):
     def test_cells_are_keyboard_reachable(self):
         self.assertIn('cell.setAttribute("role", "button"); cell.tabIndex = 0;', HTML)
         self.assertIn('if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); }', HTML)
+
+
+class AllPlayersBpsTest(unittest.TestCase):
+    def test_bps_sits_next_to_total_points_on_every_screen(self):
+        a = HTML.index('{ key: "total_points", label: "Total points"')
+        b = HTML.index('{ key: "bps", label: "BPS", num: true, get: p => p.bps ?? 0 },', a)
+        c = HTML.index('{ key: "avg_points", label: "Avg points"', a)
+        self.assertLess(b, c)
+        self.assertIn('h("td", { class: "num" }, fmt(p.total_points)), h("td", { class: "num" }, fmt(p.bps ?? 0)),', HTML)
