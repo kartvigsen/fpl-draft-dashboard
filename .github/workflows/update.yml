@@ -3,8 +3,9 @@ name: Update dashboard
 on:
   schedule:
     # Every 10 minutes; should_update.py lets a run do the real work only
-    # while a match is on or just finished (any day of the week), when the
-    # data is over 3 hours old, or when code changed since the last build.
+    # while a match is on or just finished (any day of the week), just
+    # after a trade, waiver or gameweek deadline, when the data is over
+    # 3 hours old (30 minutes while free agency is open), or when code changed since the last build.
     # No fixed clock times: GitHub's schedule can run hours late, which
     # once made an exact-hour check skip every run for days. In practice
     # GitHub fires this only every few hours, so an external scheduler can

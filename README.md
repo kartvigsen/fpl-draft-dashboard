@@ -43,6 +43,8 @@ The `docs/` folder is a complete static site (`index.html` and `data.js`). Optio
 If you use the included `.github/workflows/update.yml`, the dashboard follows matches as they happen. The workflow wakes every 10 minutes, and `should_update.py` decides whether that run does a real update:
 
 - a Premier League match kicked off in the last 2.5 hours, or is still in progress (weekend or midweek, it goes by real kickoff times);
+- a transaction deadline passed in the last 30 minutes: the trade deadline, the waiver deadline or the gameweek deadline (FPL Draft's own times for each gameweek). After the waiver deadline it keeps updating until the game reports the waivers as processed, for up to 3 hours. This way squads, the transaction list and the next gameweek's lineups change straight away;
+- between the waiver deadline and the gameweek deadline (when free agents can be signed at any moment), the data is more than 30 minutes old;
 - or the data is more than 3 hours old, so injuries, news, waivers and free agents stay fresh on days without games;
 - or code changed on `main` since the last build.
 

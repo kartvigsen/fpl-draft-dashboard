@@ -63,6 +63,78 @@ class DecideTest(unittest.TestCase):
         self.assertFalse(self.decide(head_time=later, head_subject="Record digest sent for this gameweek"))
 
 
+class DeadlineTest(unittest.TestCase):
+    """Squads and the transaction list change at FPL Draft's deadlines, so
+    an update runs straight after each one, not up to 3 hours later."""
+
+    def event(self, trades=None, waivers=None, deadline=None):
+        fmt = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ") if t else None
+        return {"id": 15, "trades_time": fmt(trades), "waivers_time": fmt(waivers), "deadline_time": fmt(deadline)}
+
+    def decide(self, event, waivers_processed=True):
+        return should_update.decide(NOW, [], RECENT, None, "Update data 2026-10-28",
+                                    deadlines=should_update.deadline_times([event]),
+                                    waivers_processed=waivers_processed)
+
+    def test_each_deadline_triggers_updates_for_thirty_minutes(self):
+        for kind in ("trades", "waivers", "deadline"):
+            with self.subTest(kind):
+                self.assertTrue(self.decide(self.event(**{kind: NOW - timedelta(minutes=1)}))[0])
+                run, reason = self.decide(self.event(**{kind: NOW - timedelta(minutes=29)}))
+                self.assertTrue(run)
+                self.assertIn("19:31 UTC", reason)
+                self.assertFalse(self.decide(self.event(**{kind: NOW - timedelta(minutes=31)}))[0])
+
+    def test_a_deadline_still_to_come_does_not(self):
+        self.assertFalse(self.decide(self.event(NOW + timedelta(minutes=5), NOW + timedelta(days=1),
+                                                NOW + timedelta(days=2)))[0])
+
+    def test_updates_continue_until_the_game_says_waivers_are_processed(self):
+        ev = self.event(waivers=NOW - timedelta(hours=1))
+        run, reason = self.decide(ev, waivers_processed=False)
+        self.assertTrue(run)
+        self.assertIn("still being processed", reason)
+        self.assertFalse(self.decide(ev, waivers_processed=True)[0])
+
+    def test_but_not_for_more_than_three_hours(self):
+        self.assertFalse(self.decide(self.event(waivers=NOW - timedelta(hours=3, minutes=1)), waivers_processed=False)[0])
+
+    def test_the_processing_flag_does_not_extend_the_other_deadlines(self):
+        self.assertFalse(self.decide(self.event(trades=NOW - timedelta(hours=1)), waivers_processed=False)[0])
+        self.assertFalse(self.decide(self.event(deadline=NOW - timedelta(hours=1)), waivers_processed=False)[0])
+
+    def test_missing_or_bad_times_are_ignored(self):
+        self.assertEqual(should_update.deadline_times([{"id": 1, "waivers_time": "soon"}, {}]), [])
+        self.assertEqual(should_update.deadline_times(None), [])
+
+
+class FreeAgencyTest(unittest.TestCase):
+    """Free-agent signings happen any time between the waiver deadline and
+    the gameweek deadline, so the data is refreshed every 30 minutes then."""
+
+    def decide(self, built_ago, waivers, deadline):
+        ev = {"waivers_time": waivers.strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "deadline_time": deadline.strftime("%Y-%m-%dT%H:%M:%SZ")}
+        return should_update.decide(NOW, [], (NOW - built_ago).isoformat(), None, "Update data",
+                                    free_agency=should_update.free_agency_windows([ev]))
+
+    def test_inside_the_window_data_older_than_thirty_minutes_triggers_an_update(self):
+        w, d = NOW - timedelta(hours=5), NOW + timedelta(hours=19)
+        run, reason = self.decide(timedelta(minutes=31), w, d)
+        self.assertTrue(run)
+        self.assertIn("free agency", reason)
+        self.assertFalse(self.decide(timedelta(minutes=29), w, d)[0])
+
+    def test_outside_the_window_the_three_hour_rule_applies(self):
+        before = (NOW + timedelta(hours=1), NOW + timedelta(days=1))
+        after = (NOW - timedelta(days=1), NOW - timedelta(minutes=1))
+        for w, d in (before, after):
+            self.assertFalse(self.decide(timedelta(hours=1), w, d)[0])
+
+    def test_events_without_both_times_have_no_window(self):
+        self.assertEqual(should_update.free_agency_windows([{"waivers_time": "2026-12-11T13:30:00Z"}, {}]), [])
+
+
 class MainTest(unittest.TestCase):
     """Reads the fixtures saved by the last update (upcoming ones from
     fixtures.json, plus the live gameweek's, which still lists a match
@@ -99,6 +171,16 @@ class MainTest(unittest.TestCase):
     def test_an_upcoming_match_is_found_in_fixtures_json(self):
         self.write("data/raw/fixtures.json", [fixture(NOW - timedelta(minutes=5))])
         self.assertEqual(self.run_main()[0], "run=true")
+
+    def test_deadlines_are_read_from_bootstrap_and_the_flag_from_game_json(self):
+        waivers = (NOW - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.write("data/raw/bootstrap.json", {"events": {"current": 9, "data": [{"id": 10, "waivers_time": waivers}]}})
+        self.write("data/raw/game.json", {"current_event": 9, "waivers_processed": False})
+        out, err = self.run_main()
+        self.assertEqual(out, "run=true")
+        self.assertIn("19:00 UTC", err)
+        self.write("data/raw/game.json", {"current_event": 9, "waivers_processed": True})
+        self.assertEqual(self.run_main()[0], "run=false")
 
     def test_missing_files_mean_update(self):
         shutil.rmtree(self.tmp / "data")
