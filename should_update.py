@@ -24,7 +24,8 @@ DATA_COMMITS = ("Update data", "Record digest")
 DEADLINES = (("trades_time", "trade"), ("waivers_time", "waiver"), ("deadline_time", "gameweek"))
 DEADLINE_WINDOW = timedelta(minutes=30)        # update on every check for this long after each deadline
 WAIVER_PROCESSING_CAP = timedelta(hours=3)     # ...and after the waiver deadline until the game says they're done
-FREE_AGENCY_STALE_AFTER = timedelta(minutes=30)  # free-agent signings are instant, between waivers and the gameweek deadline
+FREE_AGENCY_STALE_AFTER = timedelta(minutes=30)  # free-agent signings are instant, from the waiver deadline to first kickoff
+FIRST_KICKOFF_WITHIN = timedelta(hours=12)       # a kickoff later than this after the deadline belongs to another round
 
 
 def _parse(ts):
@@ -45,13 +46,17 @@ def deadline_times(events):
     return out
 
 
-def free_agency_windows(events):
-    """(start, end) per gameweek: from the waiver deadline to the gameweek deadline."""
+def free_agency_windows(events, fixtures=()):
+    """(start, end) per gameweek: from the waiver deadline to the round's
+    first kickoff (the gameweek deadline if no kickoff is known)."""
+    kickoffs = sorted(k for k in (_parse(f.get("kickoff_time")) for f in fixtures or []) if k)
     out = []
     for ev in events or []:
-        start, end = _parse(ev.get("waivers_time")), _parse(ev.get("deadline_time"))
-        if start and end and start < end:
-            out.append((start, end))
+        start, deadline = _parse(ev.get("waivers_time")), _parse(ev.get("deadline_time"))
+        if not (start and deadline and start < deadline):
+            continue
+        first = next((k for k in kickoffs if deadline <= k <= deadline + FIRST_KICKOFF_WITHIN), None)
+        out.append((start, first or deadline))
     return out
 
 
@@ -109,7 +114,7 @@ def main(root=ROOT, now=None):
     events = events.get("data") if isinstance(events, dict) else events
     run, reason = decide(now or datetime.now(timezone.utc), fixtures, generated_at, head_time, subject,
                          deadlines=deadline_times(events), waivers_processed=game.get("waivers_processed"),
-                         free_agency=free_agency_windows(events))
+                         free_agency=free_agency_windows(events, fixtures))
     print(f"run={'true' if run else 'false'}")
     print(f"{'Updating' if run else 'Skipping'}: {reason}", file=sys.stderr)
 

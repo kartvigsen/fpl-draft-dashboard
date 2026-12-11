@@ -109,14 +109,28 @@ class DeadlineTest(unittest.TestCase):
 
 
 class FreeAgencyTest(unittest.TestCase):
-    """Free-agent signings happen any time between the waiver deadline and
-    the gameweek deadline, so the data is refreshed every 30 minutes then."""
+    """Free-agent signings happen any time after the waiver deadline, so the
+    data is refreshed every 30 minutes from then until the first kickoff."""
 
-    def decide(self, built_ago, waivers, deadline):
+    def decide(self, built_ago, waivers, deadline, kickoffs=()):
         ev = {"waivers_time": waivers.strftime("%Y-%m-%dT%H:%M:%SZ"),
               "deadline_time": deadline.strftime("%Y-%m-%dT%H:%M:%SZ")}
+        fx = [fixture(k) for k in kickoffs]
         return should_update.decide(NOW, [], (NOW - built_ago).isoformat(), None, "Update data",
-                                    free_agency=should_update.free_agency_windows([ev]))
+                                    free_agency=should_update.free_agency_windows([ev], fx))
+
+    def test_the_window_runs_until_the_first_kickoff_after_the_deadline(self):
+        w, d = NOW - timedelta(days=1), NOW - timedelta(minutes=45)   # deadline passed 45 min ago
+        run, reason = self.decide(timedelta(minutes=31), w, d, [NOW + timedelta(minutes=45), NOW + timedelta(hours=3)])
+        self.assertTrue(run)
+        self.assertIn("free agency", reason)
+        # once the first match has kicked off, the match window takes over
+        self.assertFalse(self.decide(timedelta(minutes=31), w, NOW - timedelta(hours=4),
+                                     [NOW - timedelta(hours=3)])[0])
+
+    def test_a_kickoff_from_a_later_round_does_not_stretch_the_window(self):
+        w, d = NOW - timedelta(days=1), NOW - timedelta(minutes=45)
+        self.assertFalse(self.decide(timedelta(minutes=31), w, d, [NOW + timedelta(days=3)])[0])
 
     def test_inside_the_window_data_older_than_thirty_minutes_triggers_an_update(self):
         w, d = NOW - timedelta(hours=5), NOW + timedelta(hours=19)
@@ -130,6 +144,12 @@ class FreeAgencyTest(unittest.TestCase):
         after = (NOW - timedelta(days=1), NOW - timedelta(minutes=1))
         for w, d in (before, after):
             self.assertFalse(self.decide(timedelta(hours=1), w, d)[0])
+
+    def test_kickoffs_before_the_deadline_are_ignored(self):
+        ev = {"waivers_time": "2026-12-11T13:30:00Z", "deadline_time": "2026-12-12T13:30:00Z"}
+        fx = [{"kickoff_time": "2026-12-08T20:00:00Z"}, {"kickoff_time": "2026-12-12T15:00:00Z"}, {}]
+        start, end = should_update.free_agency_windows([ev], fx)[0]
+        self.assertEqual(end.isoformat(), "2026-12-12T15:00:00+00:00")
 
     def test_events_without_both_times_have_no_window(self):
         self.assertEqual(should_update.free_agency_windows([{"waivers_time": "2026-12-11T13:30:00Z"}, {}]), [])
