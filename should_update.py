@@ -1,8 +1,9 @@
 """Decide whether a scheduled workflow run should do a real update.
 
-The workflow fires every 10 minutes; this keeps the real work to when it
-matters, so the dashboard follows live matches (any day of the week)
-without rebuilding all night. Prints "run=true" or "run=false" for
+The workflow is started every few minutes (see README); this keeps the
+real work to when it matters, so the dashboard follows live matches (any
+day of the week) and picks up squad changes as soon as a transaction
+deadline passes, without rebuilding all night. Prints "run=true" or "run=false" for
 $GITHUB_OUTPUT, and the reason on stderr.
 """
 import json
@@ -16,6 +17,13 @@ MATCH_WINDOW = timedelta(hours=2, minutes=30)  # kickoff to final whistle, plus 
 STALE_AFTER = timedelta(hours=3)               # injuries, news, waivers and free agents still change on blank days
 IN_PROGRESS_CAP = timedelta(hours=6)           # an abandoned match can stay "started, not finished" for a long time
 DATA_COMMITS = ("Update data", "Record digest")
+# FPL Draft's three deadlines per gameweek (bootstrap.json "events"):
+# trades go through at trades_time, waiver claims are processed at
+# waivers_time (free agency opens once they are), and squads lock at
+# deadline_time, when the new gameweek's lineups appear.
+DEADLINES = (("trades_time", "trade"), ("waivers_time", "waiver"), ("deadline_time", "gameweek"))
+DEADLINE_WINDOW = timedelta(minutes=30)        # update on every check for this long after each deadline
+WAIVER_PROCESSING_CAP = timedelta(hours=3)     # ...and after the waiver deadline until the game says they're done
 
 
 def _parse(ts):
@@ -25,7 +33,26 @@ def _parse(ts):
         return None
 
 
-def decide(now, fixtures, generated_at, head_time, head_subject):
+def deadline_times(events):
+    """(label, time) for every transaction deadline in bootstrap.json's events."""
+    out = []
+    for ev in events or []:
+        for key, label in DEADLINES:
+            t = _parse(ev.get(key))
+            if t:
+                out.append((label, t))
+    return out
+
+
+def decide(now, fixtures, generated_at, head_time, head_subject, deadlines=(), waivers_processed=None):
+    for label, t in deadlines:
+        if t <= now <= t + DEADLINE_WINDOW:
+            return True, f"the {label} deadline passed at {t:%H:%M} UTC"
+        # The game sets waivers_processed once the claims have gone through
+        # (usually minutes, sometimes longer). It is read from the last
+        # download, so keep updating until a download shows it done.
+        if label == "waiver" and waivers_processed is False and t <= now <= t + WAIVER_PROCESSING_CAP:
+            return True, f"waivers from the {t:%H:%M} UTC deadline are still being processed"
     for f in fixtures:
         kickoff = _parse(f.get("kickoff_time"))
         if kickoff and kickoff <= now <= kickoff + MATCH_WINDOW:
@@ -52,7 +79,8 @@ def _load(path, default):
 
 def main(root=ROOT, now=None):
     raw = Path(root) / "data" / "raw"
-    cur = (_load(raw / "game.json", {}) or {}).get("current_event")
+    game = _load(raw / "game.json", {}) or {}
+    cur = game.get("current_event")
     fixtures = list(_load(raw / "fixtures.json", []) or [])
     if cur:
         fixtures += (_load(raw / "live" / f"gw{cur}.json", {}) or {}).get("fixtures") or []
@@ -63,7 +91,10 @@ def main(root=ROOT, now=None):
         head_time = datetime.fromtimestamp(int(ts), timezone.utc)
     except (subprocess.CalledProcessError, OSError, ValueError):
         head_time, subject = None, ""
-    run, reason = decide(now or datetime.now(timezone.utc), fixtures, generated_at, head_time, subject)
+    events = ((_load(raw / "bootstrap.json", {}) or {}).get("events") or {})
+    events = events.get("data") if isinstance(events, dict) else events
+    run, reason = decide(now or datetime.now(timezone.utc), fixtures, generated_at, head_time, subject,
+                         deadlines=deadline_times(events), waivers_processed=game.get("waivers_processed"))
     print(f"run={'true' if run else 'false'}")
     print(f"{'Updating' if run else 'Skipping'}: {reason}", file=sys.stderr)
 
