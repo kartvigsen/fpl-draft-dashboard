@@ -24,6 +24,7 @@ DATA_COMMITS = ("Update data", "Record digest")
 DEADLINES = (("trades_time", "trade"), ("waivers_time", "waiver"), ("deadline_time", "gameweek"))
 DEADLINE_WINDOW = timedelta(minutes=30)        # update on every check for this long after each deadline
 WAIVER_PROCESSING_CAP = timedelta(hours=3)     # ...and after the waiver deadline until the game says they're done
+FREE_AGENCY_STALE_AFTER = timedelta(minutes=30)  # free-agent signings are instant, between waivers and the gameweek deadline
 
 
 def _parse(ts):
@@ -44,7 +45,18 @@ def deadline_times(events):
     return out
 
 
-def decide(now, fixtures, generated_at, head_time, head_subject, deadlines=(), waivers_processed=None):
+def free_agency_windows(events):
+    """(start, end) per gameweek: from the waiver deadline to the gameweek deadline."""
+    out = []
+    for ev in events or []:
+        start, end = _parse(ev.get("waivers_time")), _parse(ev.get("deadline_time"))
+        if start and end and start < end:
+            out.append((start, end))
+    return out
+
+
+def decide(now, fixtures, generated_at, head_time, head_subject, deadlines=(), waivers_processed=None,
+           free_agency=()):
     for label, t in deadlines:
         if t <= now <= t + DEADLINE_WINDOW:
             return True, f"the {label} deadline passed at {t:%H:%M} UTC"
@@ -63,6 +75,8 @@ def decide(now, fixtures, generated_at, head_time, head_subject, deadlines=(), w
     built = _parse(generated_at)
     if built is None:
         return True, "no previous build found"
+    if any(start <= now < end for start, end in free_agency) and now - built > FREE_AGENCY_STALE_AFTER:
+        return True, f"free agency is open and the data is from {built:%H:%M} UTC, more than 30 minutes ago"
     if now - built > STALE_AFTER:
         return True, f"the data is from {built:%d %b %H:%M} UTC, more than 3 hours ago"
     if head_time and head_time > built and not head_subject.startswith(DATA_COMMITS):
@@ -94,7 +108,8 @@ def main(root=ROOT, now=None):
     events = ((_load(raw / "bootstrap.json", {}) or {}).get("events") or {})
     events = events.get("data") if isinstance(events, dict) else events
     run, reason = decide(now or datetime.now(timezone.utc), fixtures, generated_at, head_time, subject,
-                         deadlines=deadline_times(events), waivers_processed=game.get("waivers_processed"))
+                         deadlines=deadline_times(events), waivers_processed=game.get("waivers_processed"),
+                         free_agency=free_agency_windows(events))
     print(f"run={'true' if run else 'false'}")
     print(f"{'Updating' if run else 'Skipping'}: {reason}", file=sys.stderr)
 
