@@ -431,6 +431,82 @@ def write_auto_sub_fixture(root, keeper_minutes=90, bench_keeper_minutes=90):
     })
 
 
+class FormationAutoSubTest(unittest.TestCase):
+    """An automatic substitution only happens if the lineup stays a valid
+    formation (at least 3 defenders, 2 midfielders, 1 forward). Mirrors a
+    real lineup: two of four defenders didn't play, the first two bench
+    outfielders are a midfielder and a forward, the last a defender whose
+    match is still to come."""
+
+    def build(self, bench_def=None):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            # id: (name, type, team, minutes, points); team 1's match is over
+            el = {1: ("Keeper", 1, 1, 90, 3), 2: ("DefA", 2, 1, 90, 6), 3: ("DefB", 2, 1, 90, 7),
+                  4: ("BlankDefA", 2, 1, 0, 0), 5: ("BlankDefB", 2, 1, 0, 0),
+                  6: ("MidA", 3, 1, 90, 1), 7: ("MidB", 3, 1, 90, 6), 8: ("MidC", 3, 1, 90, 3),
+                  9: ("MidD", 3, 1, 90, 2), 10: ("FwdA", 4, 1, 90, 2), 11: ("FwdB", 4, 1, 90, 2),
+                  12: ("BenchKeeper", 1, 1, 90, 1), 13: ("BenchMid", 3, 1, 75, 3),
+                  14: ("BenchFwd", 4, 1, 90, 2), 15: ("BenchDef", 2, 2, 0, 0)}
+            fixtures = [{"team_h": 1, "team_a": 3, "started": True, "finished": True, "finished_provisional": True},
+                        {"team_h": 2, "team_a": 4, "started": False, "finished": False, "finished_provisional": False}]
+            if bench_def is not None:   # BenchDef's match is over: minutes, points
+                el[15] = ("BenchDef", 2, 2, *bench_def)
+                fixtures[1].update(started=True, finished=True, finished_provisional=True)
+            _dump(tmp, "game.json", {"current_event": 1, "current_event_finished": False})
+            _dump(tmp, "bootstrap.json", {
+                "elements": [{"id": i, "web_name": n, "element_type": et, "team": tm} for i, (n, et, tm, _, _) in el.items()],
+                "teams": [{"id": t, "short_name": f"T{t}"} for t in (1, 2, 3, 4)],
+                "settings": {"squad": {"min_play_DEF": 3, "max_play_DEF": 5, "min_play_MID": 2, "max_play_MID": 5,
+                                       "min_play_FWD": 1, "max_play_FWD": 3}},
+            })
+            _dump(tmp, "live/gw1.json", {"fixtures": fixtures, "elements": {
+                str(i): {"stats": {"total_points": pts, "minutes": m}} for i, (_, _, _, m, pts) in el.items()}})
+            _dump(tmp, "entries/201/gw1.json", {"picks": [
+                {"element": i, "position": i, "multiplier": 1, "is_captain": False, "is_vice_captain": False}
+                for i in el], "subs": [], "entry_history": {}})
+            _dump(tmp, "transactions.json", [])
+            _dump(tmp, "element_status.json", {"element_status": []})
+            _dump(tmp, "draft_choices.json", [])
+            _dump(tmp, "league_details.json", {
+                "league": {"id": 1, "name": "Sub League"},
+                "league_entries": [{"entry_id": 201, "id": 9001, "entry_name": "Solo Team",
+                                    "player_first_name": "Sam", "player_last_name": "Solo", "short_name": "SOL"}],
+                "standings": [{"league_entry": 9001, "total": 0}],
+            })
+            d = build_stats.build(tmp)
+            team = d["current_round"]["teams"][0]
+            return ([p["name"] for p in team["xi"]], [p["name"] for p in team["bench"]],
+                    d["rounds"][0]["scores"]["201"], team["score"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    BASE = 3 + 6 + 7 + 1 + 6 + 3 + 2 + 2 + 2   # the nine starters who played
+
+    def test_a_sub_that_would_leave_two_defenders_is_skipped(self):
+        xi, bench, score, shown = self.build()
+        defenders = [n for n in xi if "Def" in n]
+        self.assertEqual(len(defenders), 3)
+        self.assertIn("BenchMid", xi)          # covers BlankDefA: still 3 defenders
+        self.assertIn("BlankDefB", xi)         # waits for BenchDef, whose match is to come
+        self.assertIn("BenchFwd", bench)       # would have left only 2 defenders
+        self.assertEqual(score, self.BASE + 3)
+        self.assertEqual(shown, score)
+
+    def test_the_bench_defender_comes_on_once_he_has_played(self):
+        xi, bench, score, _ = self.build(bench_def=(90, 5))
+        self.assertIn("BenchDef", xi)
+        self.assertIn("BlankDefB", bench)
+        self.assertIn("BenchFwd", bench)
+        self.assertEqual(score, self.BASE + 3 + 5)
+
+    def test_if_no_defender_can_come_on_the_blank_defender_stays(self):
+        xi, bench, score, _ = self.build(bench_def=(0, 0))
+        self.assertIn("BlankDefB", xi)
+        self.assertIn("BenchFwd", bench)
+        self.assertEqual(score, self.BASE + 3)
+
+
 class ProvisionalAutoSubTest(unittest.TestCase):
     """When a gameweek is still in progress, the draft API's own "subs"
     list is empty -- build_stats must apply the same automatic
