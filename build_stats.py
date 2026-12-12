@@ -195,6 +195,11 @@ def build(raw=RAW, now=None):
             "team": teams.get(p.get("team"), ""),
         }
 
+    # Formation limits for automatic substitutions, from the game settings.
+    squad_rules = (boot.get("settings") or {}).get("squad") or {}
+    FORMATION = {pos: (squad_rules.get(f"min_play_{pos}", lo), squad_rules.get(f"max_play_{pos}", hi))
+                 for pos, lo, hi in (("DEF", 3, 5), ("MID", 2, 5), ("FWD", 1, 3))}
+
     def pinfo(eid_):
         info = players.get(eid_, {"name": f"Player {eid_}", "pos": "?", "team": ""})
         return {"id": eid_, **info}
@@ -240,8 +245,10 @@ def build(raw=RAW, now=None):
         round still in progress needs its own provisional read of the same
         rule: a starting player with 0 minutes is covered by the next bench
         player (in bench order) who actually played -- a keeper only ever
-        covers a keeper. This doesn't check formation validity, which the
-        real rule does, but matches it for the common case.
+        covers a keeper -- as long as the lineup stays a valid formation
+        (FPL Draft: 3-5 defenders, 2-5 midfielders, 1-3 forwards). A bench
+        player who would break it is skipped, so a defender who didn't play
+        can only be replaced by another defender when there are just three.
 
         0 minutes only means "didn't play" once the player's match is over,
         so a starter whose match hasn't finished is never subbed out, and a
@@ -253,8 +260,18 @@ def build(raw=RAW, now=None):
         played = lambda e: minutes_map.get(e, 0) > 0
         didnt_play = lambda e: not played(e) and match_over(gw, e)
 
-        def next_sub(candidates):
+        def keeps_formation(out_, in_):
+            po, pi = players.get(out_, {}).get("pos"), players.get(in_, {}).get("pos")
+            if po == pi or len(xi) != 11:   # limits only apply to a full XI
+                return True
+            count = lambda pos: sum(1 for e in xi if players.get(e, {}).get("pos") == pos)
+            return (po not in FORMATION or count(po) - 1 >= FORMATION[po][0]) and \
+                   (pi not in FORMATION or count(pi) + 1 <= FORMATION[pi][1])
+
+        def next_sub(candidates, out_=None):
             for e in candidates:
+                if out_ is not None and not keeps_formation(out_, e):
+                    continue
                 if played(e):
                     return e
                 if not match_over(gw, e):
@@ -268,7 +285,7 @@ def build(raw=RAW, now=None):
             bench[bench.index(gk_in)] = gk_out
         bench_outfield = [e for e in bench if not is_gk(e)]
         for out_ in [e for e in xi if not is_gk(e) and didnt_play(e)]:
-            in_ = next_sub(bench_outfield)
+            in_ = next_sub(bench_outfield, out_)
             if in_ is None:
                 continue
             xi[xi.index(out_)] = in_
