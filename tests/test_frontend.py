@@ -368,12 +368,16 @@ class HomeScreenInstallTest(unittest.TestCase):
         self.assertNotIn(".player-chip.started {", HTML)
 
     def test_pitch_tags_players_whose_match_is_live(self):
-        # The live marker sits in the card's bottom line (clear of the name):
-        # a green pill with the match clock, then his stats or sub minute.
+        # The live marker sits at the bottom of the card (clear of the name):
+        # a green pill with the match clock on its own line, then his stats
+        # or sub minute below it, so nothing is cut off.
         self.assertIn('if (p.match !== "live") return h("div", { class: "st" }, st === "subbed" ? subLine(p) : statLine(p));', HTML)
         self.assertIn('h("i", { class: "live-dot" }), clk || "LIVE")', HTML)
         self.assertIn('const rest = st === "subbed" ? subLine(p) : statLine({ ...p, minutes: 0 });', HTML)
         self.assertIn(".live-pill { display: inline-flex;", HTML)
+        self.assertIn('h("div", { class: "st live-st" }, livePill(p), rest === "–" ? null : h("div", { class: "live-rest" }, rest))', HTML)
+        self.assertIn(".player-chip .live-st { white-space: normal;", HTML)
+        self.assertIn(".player-chip .live-st .live-pill { display: flex; width: max-content;", HTML)
         self.assertIn('h("li", {}, h("span", { class: "live-pill" }, h("i", { class: "live-dot" })), "Live")', HTML)
         # Only the chosen style ships: no corner badge, mock-up switch or variants.
         for needle in ("LIVE_STYLE", "live-band", "live-badge", "liveMark", "data-live"):
@@ -914,19 +918,34 @@ class RecordsOnRoundsTest(unittest.TestCase):
         self.assertNotIn("const MOVE =", HTML)
 
 
+class RoundPlayersUnderPlayersTest(unittest.TestCase):
+    """Every player's score this round sits under Players ("This round"),
+    next to the season list, not at the bottom of the Live page."""
+
+    def test_players_has_season_and_this_round(self):
+        self.assertIn('{ id: "players", label: "Players", parts: [["allplayers", "Season"], ["roundplayers", "This round"]] },', HTML)
+        self.assertIn('panels.roundplayers.append(section(`Every player, GW${CR.gw}`), card(null, null,', HTML)
+
+    def test_live_no_longer_has_the_list(self):
+        self.assertNotIn('section("Every player, this round")', HTML)
+
+    def test_empty_before_the_season_starts(self):
+        self.assertIn('panels.roundplayers.append(emptyMsg("Appears once the first gameweek has started."));', HTML)
+
+
 class SectionHeadingsTest(unittest.TestCase):
     """Every page is made of headed sections (h2 with the blue bar); a
     section's single card has no title of its own."""
 
     def test_every_page_section_has_a_heading(self):
         for title in ("League table", "Trends", "Round scores", "Rounds won and records", "The bench", "Team lineups", "Matches",
-                      "Every player, this round", "Squad fixtures", "Scorers by team", "Moves",
+                      "Squad fixtures", "Scorers by team", "Moves",
                       "Next fixtures", "Squad by overall rank bracket", "Every Premier League player"):
             self.assertIn(f'section("{title}")', HTML)
 
     def test_single_card_sections_drop_the_card_title(self):
         self.assertIn('title ? h("h3", {}, title) : null', HTML)
-        for title in ("Team lineups", "Matches", "Every player, this round", "Next fixtures", "Every Premier League player"):
+        for title in ("Team lineups", "Matches", "Every player, GW", "Next fixtures", "Every Premier League player"):
             self.assertNotIn(f'card("{title}"', HTML)
 
 
