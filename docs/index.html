@@ -207,6 +207,10 @@ details.info[open] .sub { margin-top: 6px; }
 .live-pill { display: inline-flex; align-items: center; gap: 3px; vertical-align: 1px; background: #16a34a; color: #fff;
   border-radius: 999px; padding: 1px 6px; font-weight: 800; font-size: 9.5px; letter-spacing: .02em; }
 .chip-legend .live-pill { vertical-align: 0; }
+/* On a card the pill gets its own line and the stats wrap below it, so
+   nothing is cut off (a live player's card is a line taller). */
+.player-chip .live-st { white-space: normal; line-height: 1.35; }
+.player-chip .live-st .live-pill { display: flex; width: max-content; margin: 1px auto 2px; }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 .chip-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0; margin: 12px 0 0; font-size: 12px; color: var(--ink-2); }
 .chip-legend li { display: inline-flex; align-items: center; gap: 6px; }
@@ -1382,7 +1386,7 @@ const GROUPS = [
   { id: "live", label: "Live", parts: [["liveround", "Live round"]] },
   { id: "squads", label: "Squads", parts: [["players", "Squads"], ["transactions", "Transactions"]] },
   { id: "fixtures", label: "Fixtures", parts: [["fixtures", "Fixtures"]] },
-  { id: "players", label: "Players", parts: [["allplayers", "Players"]] },
+  { id: "players", label: "Players", parts: [["allplayers", "Season"], ["roundplayers", "This round"]] },
 ];
 const PAGES = GROUPS.flatMap(g => g.parts);
 const groupOf = Object.fromEntries(GROUPS.flatMap(g => g.parts.map(([pid]) => [pid, g])));
@@ -1842,6 +1846,7 @@ pg = panels.liveround;
   const CR = D.current_round;
   if (!CR) {
     pg.append(emptyMsg("Appears once the first gameweek has started."));
+    panels.roundplayers.append(emptyMsg("Appears once the first gameweek has started."));
   } else {
     // Whether an owned player's points count this round: in the manager's
     // XI after automatic substitutions ("On pitch"), or on the bench.
@@ -1996,8 +2001,9 @@ pg = panels.liveround;
       return m && m.minutes > 0 ? `${m.minutes}'` : "";
     };
     // A player whose match is on: a green pill with the match clock
-    // (or "LIVE" before the clock starts) leads his card's bottom line,
-    // followed by his stats or, for a substitute, the minute he came on.
+    // (or "LIVE" before the clock starts) on its own line at the bottom of
+    // his card, with his stats or, for a substitute, the minute he came on
+    // below it.
     const livePill = p => {
       const clk = liveClock(p);
       return h("span", { class: "live-pill", title: `Match live${clk ? ", " + clk : ""}` }, h("i", { class: "live-dot" }), clk || "LIVE");
@@ -2005,7 +2011,7 @@ pg = panels.liveround;
     const bottomLine = (p, st) => {
       if (p.match !== "live") return h("div", { class: "st" }, st === "subbed" ? subLine(p) : statLine(p));
       const rest = st === "subbed" ? subLine(p) : statLine({ ...p, minutes: 0 });
-      return h("div", { class: "st" }, livePill(p), rest === "–" ? null : " " + rest);
+      return h("div", { class: "st live-st" }, livePill(p), rest === "–" ? null : h("div", { class: "live-rest" }, rest));
     };
     // This round's fixture(s) for a player's club, written the football
     // way -- home team first -- with his own club in bold: "BRE v **ARS**"
@@ -2247,7 +2253,9 @@ pg = panels.liveround;
       thead.textContent = ""; thead.append(sorter.row(render)); liveSort.sync();
     }
     render();
-    pg.append(section("Every player, this round"), card(null, null,
+    // Every player's score this round lives under Players ("This round"),
+    // next to the season list, which keeps the Live page to lineups and matches.
+    panels.roundplayers.append(section(`Every player, GW${CR.gw}`), card(null, null,
       filterBar({ selects: [ownerSel, roleSel, clubSel, posSel], sort: liveSort }), countNote,
       h("div", { class: "tbl-wrap" }, h("table", {}, thead, body)), more));
   }
