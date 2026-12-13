@@ -554,7 +554,7 @@ class HomeScreenInstallTest(unittest.TestCase):
     def test_line_charts_draw_team_names_inside_and_tiles_are_compact_on_phones(self):
         # Each line is labelled at its end with the team's short name; no legend.
         self.assertIn("const endLabels = !!cfg.names;", HTML)
-        self.assertEqual(HTML.count("names: true"), 3)  # both Overview charts + Points per round
+        self.assertEqual(HTML.count("names: true"), 2)  # Gap to the leader + Points per round
         self.assertNotIn("legend(M)", HTML)
         self.assertNotIn("function legend(", HTML)
         self.assertNotIn("nameRows", HTML)
@@ -655,7 +655,6 @@ class HomeScreenInstallTest(unittest.TestCase):
     def test_trends_charts_extend_to_the_live_round(self):
         self.assertIn("const trendGws = D.live_round ? [...gws, D.live_round.gw] : gws;", HTML)
         self.assertIn("PM[m.entry_id].total", HTML)
-        self.assertIn("PM[m.entry_id].rank", HTML)
         self.assertIn("`GW${g} live`", HTML)
 
     def test_data_checks_explains_an_unsubbed_live_total_instead_of_flagging_it(self):
@@ -832,7 +831,7 @@ class ReadabilityOnPhonesTest(unittest.TestCase):
 
     def test_manager_columns_use_dot_and_short_name(self):
         self.assertIn('const mgrShort = m => (nameOf(m).replace(/[^A-Za-z0-9]/g, "").slice(0, 3) || "?").toUpperCase();', HTML)
-        self.assertEqual(HTML.count('tableView(["GW", ...M.map(mgrHead)]'), 3)
+        self.assertEqual(HTML.count('tableView(["GW", ...M.map(mgrHead)]'), 2)
 
     def test_hidden_columns_stay_sortable(self):
         self.assertIn("function sortMenu(sorter, cols, onChange) {", HTML)
@@ -860,10 +859,17 @@ class ChartsAndContrastTest(unittest.TestCase):
     for small labels passes the 4.5:1 contrast minimum."""
 
     def test_gap_to_the_leader_replaces_total_points(self):
-        self.assertIn('card("Gap to the leader", null, cumHost,', HTML)
+        self.assertIn('pg.append(section("Gap to the leader"));', HTML)
+        self.assertIn("pg.append(card(null, null, cumHost,", HTML)
         self.assertIn("const topAt = i => Math.max(...M.map(m => cumByEntry[m.entry_id][i]));", HTML)
         self.assertIn("lineChart(cumHost, { xs: trendGws, gap: true,", HTML)
-        self.assertIn('const fmtV = v => cfg.rank ? "#" + v : cfg.gap ? (v ? `−${fmt(v)}` : "Leader") : fmt(v);', HTML)
+        self.assertIn('const fmtV = v => cfg.gap ? (v ? `−${fmt(v)}` : "Leader") : fmt(v);', HTML)
+
+    def test_position_in_the_league_chart_is_gone(self):
+        # Its four crossing lines were hard to read on a phone; Gap to the
+        # leader already shows who leads and the order.
+        for gone in ("Position in the league", "rankHost", "rankByEntry", "cfg.rank", 'section("Trends")'):
+            self.assertNotIn(gone, HTML)
         # exact totals are still one tap away
         self.assertIn("...M.map(m => cumByEntry[m.entry_id][i])", HTML)
 
@@ -952,7 +958,7 @@ class SectionHeadingsTest(unittest.TestCase):
     section's single card has no title of its own."""
 
     def test_every_page_section_has_a_heading(self):
-        for title in ("League table", "Trends", "Round scores", "Rounds won and records", "The bench", "Team lineups", "Matches",
+        for title in ("League table", "Gap to the leader", "Round scores", "Rounds won and records", "The bench", "Team lineups", "Matches",
                       "Squad fixtures", "Scorers by team", "Moves",
                       "Next fixtures", "Squad by overall rank bracket", "Every Premier League player"):
             self.assertIn(f'section("{title}")', HTML)
