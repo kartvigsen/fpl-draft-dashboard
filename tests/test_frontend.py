@@ -953,6 +953,26 @@ class RoundPlayersUnderPlayersTest(unittest.TestCase):
         self.assertIn('panels.roundplayers.append(emptyMsg("Appears once the first gameweek has started."));', HTML)
 
 
+class PointsOnRivalsTest(unittest.TestCase):
+    """Under each round score in the league table: the points gained or lost
+    on all rivals combined that round (N x yours minus the round total)."""
+
+    def test_computed_from_every_team_round_score(self):
+        self.assertIn("const roundTotal = roundPts.every(v => v != null) ? roundPts.reduce((a, b) => a + b, 0) : null;", HTML)
+        self.assertIn("const vsRivals = m => roundTotal == null || ranked.length < 2 ? null : ranked.length * gwPts(m) - roundTotal;", HTML)
+        self.assertIn('h("td", { class: "num gw" }, gwPts(m) ?? "–", vsCell(vsRivals(m))),', HTML)
+
+    def test_green_up_red_down_and_readable_on_the_leader_row(self):
+        self.assertIn('class: `st-vs ${v > 0 ? "up" : v < 0 ? "down" : ""}`', HTML)
+        self.assertIn(".st-vs { display: block;", HTML)
+        self.assertIn('table.standings tr.lead td .st-vs.up { color: var(--neon); }', HTML)
+        # not a <small>: the leader row greys every small to 75% white
+        self.assertNotIn('h("small", { class: "st-vs"', HTML)
+
+    def test_footer_explains_it(self):
+        self.assertIn('"Under the round score: points gained or lost on all rivals combined. Tap a team for its season."', HTML)
+
+
 class SectionHeadingsTest(unittest.TestCase):
     """Every page is made of headed sections (h2 with the blue bar); a
     section's single card has no title of its own."""
