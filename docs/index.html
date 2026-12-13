@@ -588,7 +588,10 @@ table.standings.compact tr.lead:hover td { background: var(--brand); }
   background: var(--brand); color: #fff; border-radius: 16px; padding: 4px; }
 .pk-name { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 48px; text-align: center;
   font-size: 19px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
-.pk-name .sb-name { min-width: 0; overflow-wrap: anywhere; }
+/* A long team name shrinks to fit one line (see fitName); only if it still
+   doesn't fit at 14px does it wrap, at a capital letter or a space. */
+.pk-name .sb-name { min-width: 0; white-space: nowrap; }
+.pk-name .sb-name.name-wrap { white-space: normal; text-wrap: balance; }
 .pk-name .sb-score { color: var(--neon, #00ff87); font-size: 20px; margin-left: 2px; }
 .pk-arrow { width: 44px; height: 44px; border-radius: 12px; border: 0; background: rgba(255,255,255,.1); color: #fff; font: inherit;
   font-size: 26px; font-weight: 700; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0 0 3px; -webkit-tap-highlight-color: transparent; }
@@ -1229,11 +1232,35 @@ function managerPicker({ active, onPick, score = null, swipe = null, label = "Ma
   const el = h("div", { class: "pk" + (score ? "" : " no-score"), role: "group", "aria-label": label },
     h("div", { class: "pk-bar" }, arrow(-1, "‹", "Previous manager"), nameEl, arrow(1, "›", "Next manager")),
     h("div", { class: "pk-dots" }, dots));
+  // Break points for a name too long even at the smallest size: before a
+  // capital that starts a new word ("Szoboszlai4a|WhiteGuy"), never mid-word.
+  const nameParts = name => name.split(/(?<=[a-z0-9])(?=[A-Z])/).flatMap((part, i) => i ? [h("wbr"), part] : [part]);
+  // Shrink a long name until it fits on one line (down to 14px), so the
+  // header keeps the same height for every manager; wrap only past that.
+  function fitName() {
+    const n = nameEl.querySelector(".sb-name");
+    if (!n) return;
+    const name = nameOf(byId[cur]);
+    n.style.fontSize = ""; n.classList.remove("name-wrap"); n.textContent = name;
+    if (!n.clientWidth) return;   // on a hidden page: refitted once it shows (see the observer below)
+    let size = parseFloat(getComputedStyle(n).fontSize);
+    while (n.scrollWidth > n.clientWidth + 0.5 && size > 14) { size -= 0.5; n.style.fontSize = `${size}px`; }
+    // The break points go in only now: browsers break at <wbr> even in a
+    // line that's set not to wrap.
+    if (n.scrollWidth > n.clientWidth + 0.5) { n.classList.add("name-wrap"); n.replaceChildren(...nameParts(name)); }
+  }
   function sync() {
     const m = byId[cur];
     nameEl.replaceChildren(...[dot(m), h("span", { class: "sb-name" }, nameOf(m)),
       score ? h("b", { class: "sb-score", title: "Live score" }, score(m)) : null].filter(Boolean));
     dots.forEach((d, i) => d.setAttribute("aria-current", String(ids[i] === cur)));
+    fitName();
+  }
+  // Refit when the header's width changes: a page shown for the first time,
+  // a phone turned sideways, a window resized.
+  if (window.ResizeObserver) {
+    let lastWidth = 0;
+    new ResizeObserver(() => { if (nameEl.clientWidth !== lastWidth) { lastWidth = nameEl.clientWidth; fitName(); } }).observe(nameEl);
   }
   el.addEventListener("keydown", ev => {
     if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") { ev.preventDefault(); step(ev.key === "ArrowLeft" ? -1 : 1); }
