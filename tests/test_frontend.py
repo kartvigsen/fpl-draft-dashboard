@@ -769,7 +769,21 @@ class ManagerPickerTest(unittest.TestCase):
     arrows, a dot per manager, and a sideways swipe on the view below."""
 
     def fn(self):
-        return HTML[HTML.index("function managerPicker("):HTML.index("function managerPicker(") + 3600]
+        start = HTML.index("function managerPicker(")
+        return HTML[start:HTML.index("\n}\n", start)]
+
+    def test_long_names_shrink_to_fit_one_line(self):
+        # e.g. "Szoboszlai4aWhiteGuy" used to break mid-word ("...WhiteG / uy")
+        fn = self.fn()
+        self.assertIn('while (n.scrollWidth > n.clientWidth + 0.5 && size > 14) { size -= 0.5; n.style.fontSize = `${size}px`; }', fn)
+        self.assertIn('{ n.classList.add("name-wrap"); n.replaceChildren(...nameParts(name)); }', fn)
+        self.assertIn("name.split(/(?<=[a-z0-9])(?=[A-Z])/)", fn)
+        self.assertIn("new ResizeObserver(", fn)
+        self.assertIn(".pk-name .sb-name { min-width: 0; white-space: nowrap; }", HTML)
+        self.assertIn(".pk-name .sb-name.name-wrap { white-space: normal; text-wrap: balance; }", HTML)
+        self.assertNotIn("overflow-wrap: anywhere; }", HTML[HTML.index(".pk-name .sb-name"):HTML.index(".pk-name .sb-score")])
+        # ".wrap" is the page container's class; the name must not reuse it
+        self.assertNotIn('classList.add("wrap")', HTML)
 
     def test_name_header_between_arrows_with_dots(self):
         fn = self.fn()
