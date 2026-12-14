@@ -638,6 +638,12 @@ def build(raw=RAW, now=None):
             "tx_waiver": sum(1 for t in acc if t["kind"] == "w"),
             "tx_denied": sum(1 for t in mine if t["result"] != "a"),
             "bench_points": sum(v for g, v in bench_pts[e].items() if g in with_live),
+            # Points from players in the starting XI (after substitutions),
+            # by position, live round included -- they add up to "total".
+            "points_by_pos": {pos: sum(v for el, by_gw in contrib[e].items()
+                                       if players.get(el, {}).get("pos") == pos
+                                       for g, v in by_gw.items() if g in with_live)
+                              for pos in ("GKP", "DEF", "MID", "FWD")},
             "rank": None,
         }
     for e, r in _rank_desc({e: per_manager[str(e)]["total"] for e in eids}).items():
