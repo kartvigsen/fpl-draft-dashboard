@@ -953,13 +953,33 @@ class RoundPlayersUnderPlayersTest(unittest.TestCase):
         self.assertIn('panels.roundplayers.append(emptyMsg("Appears once the first gameweek has started."));', HTML)
 
 
+class PointsByPositionTest(unittest.TestCase):
+    """Table > Standings: each team's starting-XI season points by position (GK, DEF,
+    MID, FWD) with the share of its total, each column shaded by how the
+    teams compare in that position."""
+
+    def test_section_sits_at_the_bottom_of_table_standings(self):
+        # Under Gap to the leader on Table > Standings (not on Squads).
+        pos = HTML.index('panels.overview.append(section("Points by position"), card(null, null,')
+        self.assertLess(HTML.index('pg.append(section("Gap to the leader"));'), pos)
+        self.assertLess(pos, HTML.index("/* rounds won + records */"))
+        self.assertNotIn('pg.append(section("Points by position")', HTML)
+
+    def test_uses_the_build_totals_and_shades_each_column(self):
+        self.assertIn("const byPos = m => PM[m.entry_id].points_by_pos;", HTML)
+        self.assertIn('style: `--pos-a:${Math.round(8 + 42 * (hi > lo ? (v - lo) / (hi - lo) : 1))}%`', HTML)
+        self.assertIn(".pos-tbl td.pos-cell { background: color-mix(in oklab, var(--good) var(--pos-a), transparent); }", HTML)
+        self.assertIn('const share = tot > 0 ? `${Math.round((100 * v) / tot)}%` : "–";', HTML)
+        self.assertIn('h("td", { class: "l" }, mgrHead(m))', HTML)
+
+
 class SectionHeadingsTest(unittest.TestCase):
     """Every page is made of headed sections (h2 with the blue bar); a
     section's single card has no title of its own."""
 
     def test_every_page_section_has_a_heading(self):
         for title in ("League table", "Gap to the leader", "Round scores", "Rounds won and records", "The bench", "Team lineups", "Matches",
-                      "Squad fixtures", "Scorers by team", "Moves",
+                      "Squad fixtures", "Points by position", "Scorers by team", "Moves",
                       "Next fixtures", "Squad by overall rank bracket", "Every Premier League player"):
             self.assertIn(f'section("{title}")', HTML)
 

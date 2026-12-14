@@ -136,6 +136,14 @@ class BuildTest(unittest.TestCase):
                          [261, 276, 185, 227])
         self.assertEqual([self.pm(n)["rank"] for n in ("Alex", "Bo", "Cleo", "Dan")], [2, 1, 4, 3])
 
+    def test_points_by_position_add_up_to_the_total(self):
+        # Starting-XI points (after subs) split by position, live round
+        # included, for the Squads page's "Points by position" table.
+        for n in ("Alex", "Bo", "Cleo", "Dan"):
+            by_pos = self.pm(n)["points_by_pos"]
+            self.assertEqual(list(by_pos), ["GKP", "DEF", "MID", "FWD"])
+            self.assertEqual(sum(by_pos.values()), self.pm(n)["total"], n)
+
     def test_live_round_points_are_exposed_separately_from_total(self):
         self.assertEqual([self.pm(n)["live_points"] for n in ("Alex", "Bo", "Cleo", "Dan")],
                          [20, 33, 10, 15])
