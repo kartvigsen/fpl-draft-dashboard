@@ -954,12 +954,16 @@ class RoundPlayersUnderPlayersTest(unittest.TestCase):
 
 
 class PointsByPositionTest(unittest.TestCase):
-    """Squads: each team's starting-XI season points by position (GK, DEF,
+    """Table > Standings: each team's starting-XI season points by position (GK, DEF,
     MID, FWD) with the share of its total, each column shaded by how the
     teams compare in that position."""
 
-    def test_section_sits_before_scorers_by_team(self):
-        self.assertLess(HTML.index('pg.append(section("Points by position"), card(null, null,'), HTML.index('pg.append(section("Scorers by team"));'))
+    def test_section_sits_at_the_bottom_of_table_standings(self):
+        # Under Gap to the leader on Table > Standings (not on Squads).
+        pos = HTML.index('panels.overview.append(section("Points by position"), card(null, null,')
+        self.assertLess(HTML.index('pg.append(section("Gap to the leader"));'), pos)
+        self.assertLess(pos, HTML.index("/* rounds won + records */"))
+        self.assertNotIn('pg.append(section("Points by position")', HTML)
 
     def test_uses_the_build_totals_and_shades_each_column(self):
         self.assertIn("const byPos = m => PM[m.entry_id].points_by_pos;", HTML)

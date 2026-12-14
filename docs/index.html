@@ -1581,6 +1581,29 @@ else {
   lineChart(cumHost, { xs: trendGws, gap: true, series: M.map(m => ({ m, values: cumByEntry[m.entry_id].map((v, i) => topAt(i) - v) })),
     label: "Points behind the leader after each round", height: 260, names: true });
 
+  // Season points from each starting XI by position, with each position's
+  // share of the team's total. Each column is shaded by how the teams
+  // compare in that position: the stronger the colour, the more points.
+  {
+    const POS = [["GKP", "GK", "goalkeepers"], ["DEF", "DEF", "defenders"], ["MID", "MID", "midfielders"], ["FWD", "FWD", "forwards"]];
+    const byPos = m => PM[m.entry_id].points_by_pos;
+    if (ranked.every(m => byPos(m))) {
+      const span = Object.fromEntries(POS.map(([k]) => { const v = ranked.map(m => byPos(m)[k]); return [k, [Math.min(...v), Math.max(...v)]]; }));
+      const cell = (m, k, word) => {
+        const v = byPos(m)[k], tot = PM[m.entry_id].total, [lo, hi] = span[k];
+        const share = tot > 0 ? `${Math.round((100 * v) / tot)}%` : "–";
+        return h("td", { class: "num pos-cell" + (v === hi ? " best" : ""), style: `--pos-a:${Math.round(8 + 42 * (hi > lo ? (v - lo) / (hi - lo) : 1))}%`,
+          title: `${nameOf(m)}: ${fmt(v)} points from ${word} (${share} of ${fmt(tot)})` }, fmt(v), h("small", {}, share));
+      };
+      panels.overview.append(section("Points by position"), card(null, null,
+        h("div", { class: "tbl-wrap" }, h("table", { class: "pos-tbl" },
+          h("thead", {}, h("tr", {}, h("th", { class: "l" }, "Team"), POS.map(([, label]) => h("th", {}, label)), h("th", {}, "Total"))),
+          h("tbody", {}, ranked.map(m => h("tr", {}, h("td", { class: "l" }, mgrHead(m)),
+            POS.map(([k, , word]) => cell(m, k, word)), h("td", { class: "num pos-total" }, fmt(PM[m.entry_id].total))))))),
+        h("p", { class: "sub", style: "margin-top:8px" }, "Season points from players in each starting XI, by position, with the share of the team's total. Stronger colour = more than the rest of the league.")));
+    }
+  }
+
   /* rounds won + records */
   pg = panels.rounds;
   pg.append(section("Rounds won and records"));
@@ -1809,28 +1832,6 @@ if (gws.length) {
     }
     render();
     return h("div", {}, h("div", { class: "tbl-wrap" }, h("table", {}, thead, body)), more);
-  }
-  // Season points from each starting XI by position, with each position's
-  // share of the team's total. Each column is shaded by how the teams
-  // compare in that position: the stronger the colour, the more points.
-  {
-    const POS = [["GKP", "GK", "goalkeepers"], ["DEF", "DEF", "defenders"], ["MID", "MID", "midfielders"], ["FWD", "FWD", "forwards"]];
-    const byPos = m => PM[m.entry_id].points_by_pos;
-    if (ranked.every(m => byPos(m))) {
-      const span = Object.fromEntries(POS.map(([k]) => { const v = ranked.map(m => byPos(m)[k]); return [k, [Math.min(...v), Math.max(...v)]]; }));
-      const cell = (m, k, word) => {
-        const v = byPos(m)[k], tot = PM[m.entry_id].total, [lo, hi] = span[k];
-        const share = tot > 0 ? `${Math.round((100 * v) / tot)}%` : "–";
-        return h("td", { class: "num pos-cell" + (v === hi ? " best" : ""), style: `--pos-a:${Math.round(8 + 42 * (hi > lo ? (v - lo) / (hi - lo) : 1))}%`,
-          title: `${nameOf(m)}: ${fmt(v)} points from ${word} (${share} of ${fmt(tot)})` }, fmt(v), h("small", {}, share));
-      };
-      pg.append(section("Points by position"), card(null, null,
-        h("div", { class: "tbl-wrap" }, h("table", { class: "pos-tbl" },
-          h("thead", {}, h("tr", {}, h("th", { class: "l" }, "Team"), POS.map(([, label]) => h("th", {}, label)), h("th", {}, "Total"))),
-          h("tbody", {}, ranked.map(m => h("tr", {}, h("td", { class: "l" }, mgrHead(m)),
-            POS.map(([k, , word]) => cell(m, k, word)), h("td", { class: "num pos-total" }, fmt(PM[m.entry_id].total))))))),
-        h("p", { class: "sub", style: "margin-top:8px" }, "Season points from players in each starting XI, by position, with the share of the team's total. Stronger colour = more than the rest of the league.")));
-    }
   }
   pg.append(section("Scorers by team"));
   {
