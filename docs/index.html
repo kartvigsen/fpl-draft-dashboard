@@ -561,11 +561,6 @@ header.top .icon-btn { width: 44px; height: 44px; padding: 0; display: grid; pla
 .st-head + table { margin-top: 0; }
 .st-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 16px 2px; }
 .st-head h2 { margin: 0 !important; }
-/* Under each round score: points gained (green) or lost (red) on all rivals
-   combined; on the leader's dark row, brighter shades that stay readable. */
-.st-vs { display: block; font-size: 11px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
-:root[data-skin="matchday"] table.standings tr.lead td .st-vs.up { color: var(--neon); }
-:root[data-skin="matchday"] table.standings tr.lead td .st-vs.down { color: #ff8fab; }
 .st-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--good); }
 table.standings.compact { width: 100%; border-collapse: collapse; table-layout: fixed; }
 table.standings.compact th { padding: 6px 4px; }
@@ -1493,23 +1488,13 @@ if (gws.length) {
       h("p", { class: "sub" }, [p.best ? `Best GW${p.best.gw}` : "", p.worst ? `worst GW${p.worst.gw}` : ""].filter(Boolean).join(", ") + "."));
     modalBackdrop.hidden = false;
   };
-  // Points gained (or lost) on all rivals combined this round: the sum of
-  // (your round score - theirs) over every other team, i.e. N x yours minus
-  // the league's round total. It adds up to zero across the league. Shown
-  // under the round score once every team has one.
-  const roundPts = ranked.map(m => gwPts(m));
-  const roundTotal = roundPts.every(v => v != null) ? roundPts.reduce((a, b) => a + b, 0) : null;
-  const vsRivals = m => roundTotal == null || ranked.length < 2 ? null : ranked.length * gwPts(m) - roundTotal;
-  const vsCell = v => v == null ? null : h("span", { class: `st-vs ${v > 0 ? "up" : v < 0 ? "down" : ""}`,
-    title: `${v > 0 ? "Gained" : v < 0 ? "Lost" : "Level"} ${v ? fmt(Math.abs(v)) + " points " : ""}on all rivals combined this round` },
-    v > 0 ? `+${fmt(v)}` : v < 0 ? `−${fmt(-v)}` : "±0");
   const rows = ranked.map(m => {
     const p = PM[m.entry_id], gap = top - p.total;
     return h("tr", { class: (p.rank === 1 ? "lead " : "") + "tap", tabindex: "0", role: "button", "aria-label": `${nameOf(m)}: season details`,
         onclick: () => teamSheet(m), onkeydown: ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); teamSheet(m); } } },
       h("td", { class: "rk" }, p.rank),
       h("td", { class: "l" }, h("span", { class: "who" }, dot(m), h("span", {}, nameOf(m), h("small", {}, m.manager)))),
-      h("td", { class: "num gw" }, gwPts(m) ?? "–", vsCell(vsRivals(m))),
+      h("td", { class: "num gw" }, gwPts(m) ?? "–"),
       h("td", { class: "num win" }, fmt(p.total)),
       h("td", { class: "num gap" }, gap ? `−${fmt(gap)}` : "–"));
   });
@@ -1519,8 +1504,7 @@ if (gws.length) {
     h("table", { class: "standings compact" },
       h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", { class: "l" }, "Team"), h("th", {}, gwLabel), h("th", {}, "Pts"), h("th", { title: "Points behind the leader" }, "Gap"))),
       h("tbody", {}, rows)),
-    h("p", { class: "sub st-foot" }, roundTotal == null ? "Tap a team for its season."
-      : "Under the round score: points gained or lost on all rivals combined. Tap a team for its season.")));
+    h("p", { class: "sub st-foot" }, "Tap a team for its season.")));
   pg.append(tiles);
 }
 
