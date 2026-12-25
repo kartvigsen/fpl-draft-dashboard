@@ -545,6 +545,12 @@ header.top .icon-btn { width: 44px; height: 44px; padding: 0; display: grid; pla
    the app was restarted. With nothing for iOS to resize, it stays put. */
 @media (max-width: 719.98px) {
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html { height: calc(100% + var(--screen-gap, 0px)); } /* body and #app follow at 100% */
+  /* --screen-gap (see fitScreen): how much shorter than the screen an
+     iPhone home-screen app lays the page out; the bar and pop-ups reach
+     down over that strip to the real bottom edge */
+  .section-nav, .modal-backdrop { bottom: calc(0px - var(--screen-gap, 0px)); }
+  .fresh-pill { bottom: calc(76px + env(safe-area-inset-bottom) - var(--screen-gap, 0px)); }
   .wrap { height: 100%; overflow-y: auto; overscroll-behavior-y: contain; padding-top: 0; }
   /* the 20px top gap moves into the content, so the sticky two-way switch
      still sticks at the very top (a scroller's own padding would push it down) */
@@ -774,6 +780,22 @@ tr.owned td:first-child { box-shadow: inset 3px 0 0 var(--good); }
 "use strict";
 const D = window.FPL_DATA;
 const app = document.getElementById("app");
+// iPhone home-screen app: iOS can lay the page out shorter than the screen
+// (by the status bar's height), which left an empty strip under the bottom
+// bar. Measure the shortfall; the phone CSS stretches the frame, the bar and
+// pop-ups over it. In Safari, or once iOS gets it right, it measures 0.
+function fitScreen() {
+  let gap = 0;
+  if (navigator.standalone) {
+    const screenH = innerHeight >= innerWidth ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    const short = Math.round(screenH - innerHeight);
+    if (short > 0 && short < 120) gap = short;
+  }
+  document.documentElement.style.setProperty("--screen-gap", `${gap}px`);
+}
+fitScreen();
+addEventListener("resize", fitScreen);
+addEventListener("orientationchange", fitScreen);
 // What scrolls: #app on a phone (see the .wrap rule for phones), else the page.
 const scrollRoot = () => (getComputedStyle(app).overflowY === "auto" ? app : document.scrollingElement);
 

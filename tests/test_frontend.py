@@ -992,6 +992,16 @@ class PhoneScrollFrameTest(unittest.TestCase):
         self.assertIn(".modal-card.wide { max-width: 600px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; }", HTML)
         self.assertIn("max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; /* every pop-up fits the screen and scrolls inside */", HTML)
 
+    def test_home_screen_app_reaches_the_real_bottom_edge(self):
+        # iOS can lay a home-screen app out shorter than the screen (by the
+        # status bar), leaving an empty strip under the bottom bar.
+        self.assertIn("if (navigator.standalone) {", HTML)
+        self.assertIn("const short = Math.round(screenH - innerHeight);", HTML)
+        self.assertIn("if (short > 0 && short < 120) gap = short;", HTML)
+        self.assertIn('document.documentElement.style.setProperty("--screen-gap", `${gap}px`);', HTML)
+        self.assertIn("html { height: calc(100% + var(--screen-gap, 0px)); }", HTML)
+        self.assertIn(".section-nav, .modal-backdrop { bottom: calc(0px - var(--screen-gap, 0px)); }", HTML)
+
     def test_section_jumps_scroll_whatever_scrolls(self):
         self.assertIn('const scrollRoot = () => (getComputedStyle(app).overflowY === "auto" ? app : document.scrollingElement);', HTML)
         self.assertNotIn("window.scrollTo(", HTML)
