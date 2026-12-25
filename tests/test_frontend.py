@@ -973,6 +973,22 @@ class PointsByPositionTest(unittest.TestCase):
         self.assertIn('h("td", { class: "l" }, mgrHead(m))', HTML)
 
 
+class PhoneScrollFrameTest(unittest.TestCase):
+    """On phones the page itself never scrolls: the content scrolls inside
+    #app, so iOS home-screen apps can't leave the bottom bar stuck partway
+    up the screen while scrolling."""
+
+    def test_phones_scroll_inside_app(self):
+        self.assertIn("@media (max-width: 719.98px) {\n  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }", HTML)
+        self.assertIn(".wrap { height: 100%; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding-top: 0; }", HTML)
+        self.assertIn('.wrap::before { content: ""; display: block; height: 20px; }', HTML)
+
+    def test_section_jumps_scroll_whatever_scrolls(self):
+        self.assertIn('const scrollRoot = () => (getComputedStyle(app).overflowY === "auto" ? app : document.scrollingElement);', HTML)
+        self.assertNotIn("window.scrollTo(", HTML)
+        self.assertNotIn("window.scrollY", HTML)
+
+
 class SectionHeadingsTest(unittest.TestCase):
     """Every page is made of headed sections (h2 with the blue bar); a
     section's single card has no title of its own."""
