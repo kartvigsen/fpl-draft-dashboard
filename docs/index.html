@@ -239,6 +239,7 @@ details.info[open] .sub { margin-top: 6px; }
 .modal-card {
   background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 14px;
   padding: 18px; max-width: 320px; width: 100%; box-shadow: 0 12px 40px rgba(0,0,0,.35);
+  max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; /* every pop-up fits the screen and scrolls inside */
 }
 .modal-card .pts { font-size: 30px; font-weight: 800; margin: 10px 0; display: flex; align-items: center; gap: 10px; }
 .bonus-box {
@@ -253,7 +254,7 @@ details.info[open] .sub { margin-top: 6px; }
 .bonus-box.prov { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.28) 0 3px, transparent 3px 6px); }
 .prov-note { color: var(--ink-2); font-weight: 400; font-size: 12px; margin-left: 6px; }
 .bonus-box.lg { min-width: 26px; height: 26px; line-height: 26px; border-radius: 7px; font-size: 15px; }
-.modal-card.wide { max-width: 600px; max-height: 88vh; overflow-y: auto; }
+.modal-card.wide { max-width: 600px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; }
 .mx-list { display: grid; }
 .mx-day { font-size: 12px; font-weight: 650; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; padding: 12px 2px 6px; }
 .mx-day:first-child { padding-top: 0; }
@@ -544,7 +545,7 @@ header.top .icon-btn { width: 44px; height: 44px; padding: 0; display: grid; pla
    the app was restarted. With nothing for iOS to resize, it stays put. */
 @media (max-width: 719.98px) {
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  .wrap { height: 100%; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding-top: 0; }
+  .wrap { height: 100%; overflow-y: auto; overscroll-behavior-y: contain; padding-top: 0; }
   /* the 20px top gap moves into the content, so the sticky two-way switch
      still sticks at the very top (a scroller's own padding would push it down) */
   .wrap::before { content: ""; display: block; height: 20px; }
@@ -2705,7 +2706,9 @@ dl.append(h("div", { class: "tbl-wrap" }, h("table", {}, h("thead", {}, h("tr", 
   h("tbody", {}, chkRows))));
 if (chk.lineup_vs_official_mismatches.length) dl.append(h("p", { class: "sub" }, `${chk.lineup_vs_official_mismatches.length} lineup(s) where calculated and official round points differ.`));
 if (chk.missing_lineups.length) dl.append(h("p", { class: "sub" }, `${chk.missing_lineups.length} lineup file(s) missing.`));
-app.append(modalBackdrop);
+// On the page itself, outside #app: on a phone #app is the scroll frame, and
+// a pop-up inside it could end up stuck to the scrolled content on iPhones.
+document.body.append(modalBackdrop);
 function openAbout() {
   modalCard.className = "modal-card about"; modalCard.textContent = "";
   modalCard.append(
