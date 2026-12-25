@@ -538,6 +538,17 @@ header.top .icon-btn { width: 44px; height: 44px; padding: 0; display: grid; pla
 .nav-btn:focus-visible { outline: 2px solid var(--neon, #00ff87); outline-offset: -4px; border-radius: 12px; }
 
 .seg-host { position: sticky; top: 0; z-index: 9; background: var(--page); margin: 0 -16px; padding: 0 16px; }
+/* Phones: the page itself never scrolls; the content scrolls inside #app.
+   In an iPhone home-screen app, scrolling the page could leave the bottom
+   bar stuck partway up the screen (iOS gets the screen height wrong) until
+   the app was restarted. With nothing for iOS to resize, it stays put. */
+@media (max-width: 719.98px) {
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  .wrap { height: 100%; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding-top: 0; }
+  /* the 20px top gap moves into the content, so the sticky two-way switch
+     still sticks at the very top (a scroller's own padding would push it down) */
+  .wrap::before { content: ""; display: block; height: 20px; }
+}
 /* computers and tablets (720px and wider): the five sections as tabs in a
    bar along the top, right under the header, sticking when you scroll;
    phones keep the bar at the bottom of the screen */
@@ -762,6 +773,8 @@ tr.owned td:first-child { box-shadow: inset 3px 0 0 var(--good); }
 "use strict";
 const D = window.FPL_DATA;
 const app = document.getElementById("app");
+// What scrolls: #app on a phone (see the .wrap rule for phones), else the page.
+const scrollRoot = () => (getComputedStyle(app).overflowY === "auto" ? app : document.scrollingElement);
 
 /* ---------- tiny DOM helpers (all text goes in via textContent) ---------- */
 const SVGNS = "http://www.w3.org/2000/svg";
@@ -1432,7 +1445,7 @@ const sectionNav = h("nav", { class: "section-nav", "aria-label": "Sections" },
       // already in goes back to its first page and the top (app convention).
       const here = navBtns[g.id].getAttribute("aria-current") === "page";
       select(here ? g.parts[0][0] : lastPart[g.id] || g.parts[0][0], true);
-      if (here) window.scrollTo({ top: 0, behavior: "smooth" });
+      if (here) scrollRoot().scrollTo({ top: 0, behavior: "smooth" });
     } }, icon(g.id), h("span", {}, g.label))));
 function select(id, setHash, scroll = true) {
   if (!panels[id]) id = "overview";
@@ -1445,7 +1458,8 @@ function select(id, setHash, scroll = true) {
     g.parts.map(([pid, lab]) => h("button", { type: "button", "aria-pressed": pid === id ? "true" : "false",
       onclick: () => select(pid, true) }, lab))));
   if (setHash && location.hash !== "#" + id) location.hash = id;
-  if (changed && scroll && window.scrollY > anchor.offsetTop) window.scrollTo({ top: anchor.offsetTop });
+  const root = scrollRoot(), anchorTop = anchor.getBoundingClientRect().top - (root === app ? app.getBoundingClientRect().top : 0) + root.scrollTop;
+  if (changed && scroll && root.scrollTop > anchorTop) root.scrollTo({ top: anchorTop });
 }
 window.addEventListener("hashchange", () => select(location.hash.slice(1), false));
 // The bar sits right after the header in the page (on a computer it shows
