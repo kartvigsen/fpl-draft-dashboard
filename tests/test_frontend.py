@@ -278,7 +278,7 @@ class HomeScreenInstallTest(unittest.TestCase):
     def test_modal_is_shared_and_lives_outside_the_tab_panels(self):
         # A modal inside a hidden panel can't show, so it's appended to the
         # page itself and reused by the Live round and Fixtures tabs.
-        self.assertIn("app.append(modalBackdrop);", HTML)
+        self.assertIn("document.body.append(modalBackdrop);", HTML)
         self.assertEqual(HTML.count('const modalBackdrop = h("div"'), 1)
         self.assertLess(HTML.index('const modalBackdrop = h("div"'), HTML.index("const GROUPS ="))
 
@@ -980,8 +980,27 @@ class PhoneScrollFrameTest(unittest.TestCase):
 
     def test_phones_scroll_inside_app(self):
         self.assertIn("@media (max-width: 719.98px) {\n  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }", HTML)
-        self.assertIn(".wrap { height: 100%; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding-top: 0; }", HTML)
+        self.assertIn(".wrap { height: 100%; overflow-y: auto; overscroll-behavior-y: contain; padding-top: 0; }", HTML)
+        # -webkit-overflow-scrolling: touch makes iOS pin fixed pop-ups to the
+        # scrolled content (stuck half off-screen, no way to close them)
+        self.assertNotIn("-webkit-overflow-scrolling", HTML)
         self.assertIn('.wrap::before { content: ""; display: block; height: 20px; }', HTML)
+
+    def test_pop_ups_sit_outside_the_scroll_frame_and_fit_the_screen(self):
+        self.assertIn("document.body.append(modalBackdrop);", HTML)
+        self.assertNotIn("app.append(modalBackdrop);", HTML)
+        self.assertIn(".modal-card.wide { max-width: 600px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; }", HTML)
+        self.assertIn("max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; /* every pop-up fits the screen and scrolls inside */", HTML)
+
+    def test_home_screen_app_reaches_the_real_bottom_edge(self):
+        # iOS can lay a home-screen app out shorter than the screen (by the
+        # status bar), leaving an empty strip under the bottom bar.
+        self.assertIn("if (navigator.standalone) {", HTML)
+        self.assertIn("const short = Math.round(screenH - innerHeight);", HTML)
+        self.assertIn("if (short > 0 && short < 120) gap = short;", HTML)
+        self.assertIn('document.documentElement.style.setProperty("--screen-gap", `${gap}px`);', HTML)
+        self.assertIn("html { height: calc(100% + var(--screen-gap, 0px)); }", HTML)
+        self.assertIn(".section-nav, .modal-backdrop { bottom: calc(0px - var(--screen-gap, 0px)); }", HTML)
 
     def test_section_jumps_scroll_whatever_scrolls(self):
         self.assertIn('const scrollRoot = () => (getComputedStyle(app).overflowY === "auto" ? app : document.scrollingElement);', HTML)
