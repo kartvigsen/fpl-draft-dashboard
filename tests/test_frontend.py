@@ -992,20 +992,21 @@ class PhoneScrollFrameTest(unittest.TestCase):
         self.assertIn(".modal-card.wide { max-width: 600px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; }", HTML)
         self.assertIn("max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; /* every pop-up fits the screen and scrolls inside */", HTML)
 
-    def test_home_screen_app_reaches_the_real_bottom_edge(self):
-        # iOS can lay a home-screen app out shorter than the screen (by the
-        # status bar), leaving an empty strip under the bottom bar.
-        self.assertIn("if (isHomeScreenApp()) {", HTML)
+    def test_home_screen_app_is_laid_out_from_the_screen_height(self):
+        # iOS sometimes lays a home-screen app out shorter than the screen
+        # (812 of 874) and corrects it later without a resize event, so any
+        # measured "bottom" went stale (an empty strip, then a bar pushed
+        # below the screen). The frame takes the screen's own height and the
+        # bar and pop-ups are placed from the top edge.
         self.assertIn('matchMedia("(display-mode: standalone)").matches', HTML)
-        # measured where fixed elements actually end, not innerHeight (which
-        # can report the full screen while the bar still lands short of it)
-        self.assertIn('const fixedProbe = probeEl("bottom:0");', HTML)
-        self.assertIn("const short = Math.round(screenTall() - fixedProbe.getBoundingClientRect().height);", HTML)
-        self.assertNotIn("screenH - innerHeight", HTML)
-        self.assertIn("if (short > 0 && short < 120) gap = short;", HTML)
-        self.assertIn('document.documentElement.style.setProperty("--screen-gap", `${gap}px`);', HTML)
-        self.assertIn("html { height: calc(100% + var(--screen-gap, 0px)); }", HTML)
-        self.assertIn(".section-nav, .modal-backdrop { bottom: calc(0px - var(--screen-gap, 0px)); }", HTML)
+        self.assertIn("const full = isHomeScreenApp() && Math.abs(innerWidth - s.w) <= 2;", HTML)
+        self.assertIn('document.documentElement.classList.toggle("home-app", full);', HTML)
+        self.assertIn('if (full) document.documentElement.style.setProperty("--screen-h", `${s.h}px`);', HTML)
+        self.assertIn("html.home-app { height: var(--screen-h); }", HTML)
+        self.assertIn("html.home-app .section-nav { top: var(--screen-h); bottom: auto; transform: translateY(-100%); }", HTML)
+        self.assertIn("html.home-app .modal-backdrop { bottom: auto; height: var(--screen-h); }", HTML)
+        for gone in ("--screen-gap", "screenH - innerHeight", "gap = short"):
+            self.assertNotIn(gone, HTML)
 
     def test_about_shows_the_screen_sizes_behind_it(self):
         self.assertIn('h("p", { class: "sub screen-report" }, `Screen: ${screenReport()}`)', HTML)

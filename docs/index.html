@@ -545,12 +545,15 @@ header.top .icon-btn { width: 44px; height: 44px; padding: 0; display: grid; pla
    the app was restarted. With nothing for iOS to resize, it stays put. */
 @media (max-width: 719.98px) {
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-  html { height: calc(100% + var(--screen-gap, 0px)); } /* body and #app follow at 100% */
-  /* --screen-gap (see fitScreen): how much shorter than the screen an
-     iPhone home-screen app lays the page out; the bar and pop-ups reach
-     down over that strip to the real bottom edge */
-  .section-nav, .modal-backdrop { bottom: calc(0px - var(--screen-gap, 0px)); }
-  .fresh-pill { bottom: calc(76px + env(safe-area-inset-bottom) - var(--screen-gap, 0px)); }
+  /* iPhone home-screen app (html.home-app, see fitScreen): it always fills
+     the whole screen, but iOS sometimes lays it out shorter (by the status
+     bar, e.g. 812 of 874) and corrects that later without telling the page.
+     So the frame takes the screen's own height (--screen-h), and the bar and
+     pop-ups are placed from the top edge, never from a "bottom" that moves. */
+  html.home-app { height: var(--screen-h); } /* body and #app follow at 100% */
+  html.home-app .section-nav { top: var(--screen-h); bottom: auto; transform: translateY(-100%); }
+  html.home-app .modal-backdrop { bottom: auto; height: var(--screen-h); }
+  html.home-app .fresh-pill { bottom: auto; top: calc(var(--screen-h) - 76px - env(safe-area-inset-bottom)); transform: translate(-50%, -100%); }
   .wrap { height: 100%; overflow-y: auto; overscroll-behavior-y: contain; padding-top: 0; }
   /* the 20px top gap moves into the content, so the sticky two-way switch
      still sticks at the very top (a scroller's own padding would push it down) */
@@ -781,29 +784,27 @@ tr.owned td:first-child { box-shadow: inset 3px 0 0 var(--good); }
 "use strict";
 const D = window.FPL_DATA;
 const app = document.getElementById("app");
-// iPhone home-screen app: iOS can lay the page out shorter than the screen
-// (by the status bar's height), which left an empty strip under the bottom
-// bar. Measure the shortfall; the phone CSS stretches the frame, the bar and
-// pop-ups over it. In Safari, or once iOS gets it right, it measures 0.
-// It measures where "the bottom" lands for fixed elements (a probe pinned
-// top:0 to bottom:0), not innerHeight, which can report the full screen
-// while the bar still lands short of it.
+// iPhone home-screen app: it fills the whole screen, but iOS sometimes lays
+// the page out shorter (by the status bar's height) and later corrects it
+// without a resize event -- so any measured "bottom" goes stale: first the
+// bar sat above an empty strip, then it was pushed below the screen. The
+// phone CSS instead sizes the frame to the screen's own height and places
+// the bar and pop-ups from the top edge (html.home-app, --screen-h).
 // (plain DOM: this runs before the h() helpers below are defined)
 const probeEl = style => { const e = document.createElement("div"); e.setAttribute("aria-hidden", "true");
   e.style.cssText = `position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;${style}`; document.body.append(e); return e; };
 const fixedProbe = probeEl("bottom:0");
 const isHomeScreenApp = () => navigator.standalone === true ||
   matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;
-const screenTall = () => (innerHeight >= innerWidth ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height));
-let screenGap = 0;
+const isLandscape = () => (screen.orientation && screen.orientation.type ? screen.orientation.type.startsWith("landscape") : innerWidth > innerHeight);
+const screenSize = () => { const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+  return isLandscape() ? { w: b, h: a } : { w: a, h: b }; };
 function fitScreen() {
-  let gap = 0;
-  if (isHomeScreenApp()) {
-    const short = Math.round(screenTall() - fixedProbe.getBoundingClientRect().height);
-    if (short > 0 && short < 120) gap = short;
-  }
-  screenGap = gap;
-  document.documentElement.style.setProperty("--screen-gap", `${gap}px`);
+  const s = screenSize();
+  // only when the app is as wide as the screen (not an iPad window beside another app)
+  const full = isHomeScreenApp() && Math.abs(innerWidth - s.w) <= 2;
+  document.documentElement.classList.toggle("home-app", full);
+  if (full) document.documentElement.style.setProperty("--screen-h", `${s.h}px`);
 }
 // The sizes behind fitScreen, for the About pop-up (helps when a phone lays
 // the app out differently than expected).
@@ -814,11 +815,12 @@ function screenReport() {
   return [`app ${isHomeScreenApp() ? "yes" : "no"}`, `screen ${screen.width}×${screen.height}`, `window ${innerWidth}×${innerHeight}`,
     `fixed ${Math.round(fixedProbe.getBoundingClientRect().height)}`, `visual ${vv ? Math.round(vv.height) : "–"}`,
     `vh ${unit("vh")} dvh ${unit("dvh")} lvh ${unit("lvh")} svh ${unit("svh")}`, `safe ${inset("top")}/${inset("bottom")}`,
-    `gap ${screenGap}`, `bar ↓${nav ? Math.round(nav.getBoundingClientRect().bottom) : "–"}`].join(" · ");
+    `fit ${document.documentElement.classList.contains("home-app") ? screenSize().h : "off"}`, `bar ↓${nav ? Math.round(nav.getBoundingClientRect().bottom) : "–"}`].join(" · ");
 }
 fitScreen();
 addEventListener("resize", fitScreen);
 addEventListener("orientationchange", fitScreen);
+addEventListener("pageshow", fitScreen);
 // What scrolls: #app on a phone (see the .wrap rule for phones), else the page.
 const scrollRoot = () => (getComputedStyle(app).overflowY === "auto" ? app : document.scrollingElement);
 
