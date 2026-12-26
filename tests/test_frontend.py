@@ -995,12 +995,20 @@ class PhoneScrollFrameTest(unittest.TestCase):
     def test_home_screen_app_reaches_the_real_bottom_edge(self):
         # iOS can lay a home-screen app out shorter than the screen (by the
         # status bar), leaving an empty strip under the bottom bar.
-        self.assertIn("if (navigator.standalone) {", HTML)
-        self.assertIn("const short = Math.round(screenH - innerHeight);", HTML)
+        self.assertIn("if (isHomeScreenApp()) {", HTML)
+        self.assertIn('matchMedia("(display-mode: standalone)").matches', HTML)
+        # measured where fixed elements actually end, not innerHeight (which
+        # can report the full screen while the bar still lands short of it)
+        self.assertIn('const fixedProbe = probeEl("bottom:0");', HTML)
+        self.assertIn("const short = Math.round(screenTall() - fixedProbe.getBoundingClientRect().height);", HTML)
+        self.assertNotIn("screenH - innerHeight", HTML)
         self.assertIn("if (short > 0 && short < 120) gap = short;", HTML)
         self.assertIn('document.documentElement.style.setProperty("--screen-gap", `${gap}px`);', HTML)
         self.assertIn("html { height: calc(100% + var(--screen-gap, 0px)); }", HTML)
         self.assertIn(".section-nav, .modal-backdrop { bottom: calc(0px - var(--screen-gap, 0px)); }", HTML)
+
+    def test_about_shows_the_screen_sizes_behind_it(self):
+        self.assertIn('h("p", { class: "sub screen-report" }, `Screen: ${screenReport()}`)', HTML)
 
     def test_section_jumps_scroll_whatever_scrolls(self):
         self.assertIn('const scrollRoot = () => (getComputedStyle(app).overflowY === "auto" ? app : document.scrollingElement);', HTML)
