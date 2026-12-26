@@ -757,6 +757,7 @@ tr.owned td:first-child { box-shadow: inset 3px 0 0 var(--good); }
 .modal-card.about .about-sec { border-top: 1px solid var(--grid); padding: 12px 0 4px; margin-top: 12px; }
 .modal-card.about h4 { margin: 0 0 6px; font-size: 15px; font-weight: 800; }
 .modal-card.about p { margin: 6px 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.modal-card.about .screen-report { margin-top: 14px; font-size: 11px; opacity: .6; overflow-wrap: anywhere; }
 .modal-card.about details summary { font-size: 13px; color: var(--ink-2); cursor: pointer; padding: 6px 0; }
 .about-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-right: 4px; }
 .about-pill.ok { background: color-mix(in oklab, var(--good) 16%, transparent); color: var(--good); }
@@ -784,14 +785,36 @@ const app = document.getElementById("app");
 // (by the status bar's height), which left an empty strip under the bottom
 // bar. Measure the shortfall; the phone CSS stretches the frame, the bar and
 // pop-ups over it. In Safari, or once iOS gets it right, it measures 0.
+// It measures where "the bottom" lands for fixed elements (a probe pinned
+// top:0 to bottom:0), not innerHeight, which can report the full screen
+// while the bar still lands short of it.
+// (plain DOM: this runs before the h() helpers below are defined)
+const probeEl = style => { const e = document.createElement("div"); e.setAttribute("aria-hidden", "true");
+  e.style.cssText = `position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;${style}`; document.body.append(e); return e; };
+const fixedProbe = probeEl("bottom:0");
+const isHomeScreenApp = () => navigator.standalone === true ||
+  matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;
+const screenTall = () => (innerHeight >= innerWidth ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height));
+let screenGap = 0;
 function fitScreen() {
   let gap = 0;
-  if (navigator.standalone) {
-    const screenH = innerHeight >= innerWidth ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-    const short = Math.round(screenH - innerHeight);
+  if (isHomeScreenApp()) {
+    const short = Math.round(screenTall() - fixedProbe.getBoundingClientRect().height);
     if (short > 0 && short < 120) gap = short;
   }
+  screenGap = gap;
   document.documentElement.style.setProperty("--screen-gap", `${gap}px`);
+}
+// The sizes behind fitScreen, for the About pop-up (helps when a phone lays
+// the app out differently than expected).
+function screenReport() {
+  const measure = style => { const e = probeEl(style), v = Math.round(e.getBoundingClientRect().height); e.remove(); return v; };
+  const unit = u => measure(`height:100${u}`), inset = side => measure(`height:env(safe-area-inset-${side}, 0px)`);
+  const nav = document.querySelector(".section-nav"), vv = window.visualViewport;
+  return [`app ${isHomeScreenApp() ? "yes" : "no"}`, `screen ${screen.width}×${screen.height}`, `window ${innerWidth}×${innerHeight}`,
+    `fixed ${Math.round(fixedProbe.getBoundingClientRect().height)}`, `visual ${vv ? Math.round(vv.height) : "–"}`,
+    `vh ${unit("vh")} dvh ${unit("dvh")} lvh ${unit("lvh")} svh ${unit("svh")}`, `safe ${inset("top")}/${inset("bottom")}`,
+    `gap ${screenGap}`, `bar ↓${nav ? Math.round(nav.getBoundingClientRect().bottom) : "–"}`].join(" · ");
 }
 fitScreen();
 addEventListener("resize", fitScreen);
@@ -2744,7 +2767,8 @@ function openAbout() {
       h("p", {}, h("span", { class: `about-pill ${chk.all_ok ? "ok" : "bad"}` }, chk.all_ok ? "✓ All passed" : "Please review"),
         " Our calculated totals are compared with FPL's own standings after every update."),
       dl),
-    h("div", { class: "about-sec" }, h("h4", {}, "How the numbers work"), howItWorks));
+    h("div", { class: "about-sec" }, h("h4", {}, "How the numbers work"), howItWorks),
+    h("p", { class: "sub screen-report" }, `Screen: ${screenReport()}`));
   modalBackdrop.hidden = false; modalCard.scrollTop = 0;
 }
 autoSortAll(document);
